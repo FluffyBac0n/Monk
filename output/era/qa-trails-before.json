@@ -1,0 +1,81 @@
+{
+  "docs": {
+    "trails/cyprus-e4": {
+      "name": "projects/eurotrex/databases/(default)/documents/trails/cyprus-e4",
+      "fields": {
+        "stageCount": {
+          "integerValue": "123"
+        },
+        "country": {
+          "stringValue": "Cyprus"
+        },
+        "endStageId": {
+          "stringValue": "1-larnaka-airport"
+        },
+        "totalDistanceKm": {
+          "doubleValue": 558.091042780747
+        },
+        "routePointCount": {
+          "integerValue": "23107"
+        },
+        "routeVersion": {
+          "integerValue": "1"
+        },
+        "lodgingCount": {
+          "integerValue": "192"
+        },
+        "name": {
+          "stringValue": "Cyprus E4"
+        },
+        "endStageName": {
+          "stringValue": "Larnaka Airport"
+        },
+        "id": {
+          "stringValue": "cyprus-e4"
+        },
+        "startStageName": {
+          "stringValue": "Pafos Airport"
+        },
+        "startStageId": {
+          "stringValue": "123-pafos-airport"
+        },
+        "excursionCount": {
+          "integerValue": "1"
+        },
+        "detourCount": {
+          "integerValue": "1"
+        },
+        "updatedAt": {
+          "timestampValue": "2026-08-07T13:15:48.008296Z"
+        },
+        "verificationAuthority": {
+          "mapValue": {
+            "fields": {
+              "organisationId": {
+                "stringValue": "97ac6fdb-f225-4622-9bde-a2e258e382e6"
+              },
+              "organisationName": {
+                "stringValue": "EuroTrex Administration"
+              },
+              "country": {
+                "stringValue": "Cyprus"
+              },
+              "scope": {
+                "stringValue": "Cyprus E4"
+              }
+            }
+          }
+        }
+      },
+      "createTime": "2026-06-30T18:49:13.624150Z",
+      "updateTime": "2026-11-06T20:20:35.781795Z"
+    }
+  },
+  "paths": [
+    "eraMembers/PN36ZirN7YMSc31m25bKgMAjDqu1",
+    "eraOrganisations/eurotrex-qa",
+    "trails/qa-trail-north",
+    "trails/qa-trail-south",
+    "trails/cyprus-e4"
+  ]
+}

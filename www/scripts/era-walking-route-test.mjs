@@ -1,0 +1,46 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+import ts from 'typescript';
+function load(name,deps={}) {const exports={};vm.runInNewContext(ts.transpileModule(readFileSync(new URL(`../lib/${name}.ts`,import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports,URL,URLSearchParams,fetch,require:id=>deps[id]});return exports;}
+const file=load('era-route-file'),{walkingAnchors,requestWalkingSection,routeWalkingDetour,applyWalkingSection,metres}=load('era-walking-route',{'./era-route-file':file});
+const original=Array.from({length:61},(_,i)=>[33+i*0.0001,35]),via=[33.003,35.0008];
+const anchors=walkingAnchors(original,30,via);assert.ok(anchors.start<30 && anchors.end>30);assert.ok(metres(original[anchors.start],original[30])>=190);assert.ok(anchors.end<60,'Only the local span is replaced');
+assert.throws(()=>walkingAnchors(original,0,via),/inside the trail/);assert.throws(()=>walkingAnchors(original,30,[34,36]),/5 km/);
+const waypoints=anchors.waypoints,geometry=[waypoints[0],[waypoints[0][0],via[1]],via,[waypoints[2][0],via[1]],waypoints[2]];
+const response={code:'Ok',waypoints:waypoints.map(location=>({location})),routes:[{distance:720,geometry:{type:'LineString',coordinates:geometry},legs:[{steps:[{mode:'walking'}]},{steps:[{mode:'walking'}]}]}]};
+let requested;
+const route=await requestWalkingSection(waypoints,'pk.test-only',new AbortController().signal,async(url)=>{requested=url;return Response.json(response);});
+assert.ok(requested.pathname.startsWith('/directions/v5/mapbox/walking/'));assert.equal(requested.searchParams.get('overview'),'full');assert.equal(requested.searchParams.get('radiuses'),'25;50;25');assert.equal(requested.searchParams.get('exclude'),'ferry');assert.equal(requested.searchParams.get('continue_straight'),'true');assert.equal(requested.searchParams.get('alternatives'),'true');
+assert.equal(route.coordinates.length,5,'Retain the provider path, not a straight three-point replacement');
+const originalSegments=[{kind:'main',sectionId:'country',coordinates:original},{kind:'main',sectionId:'island',coordinates:[[34,35],[34.001,35]]}];
+const updated=applyWalkingSection(originalSegments,0,{...route,start:anchors.start,end:anchors.end});
+assert.equal(updated[1],originalSegments[1],'Other disconnected lines are untouched');assert.equal(updated[0].sectionId,'country');assert.equal(updated[0].coordinates[0],original[0]);assert.equal(updated[0].coordinates.at(-1),original.at(-1));assert.ok(updated[0].coordinates.some(p=>p[1]===via[1]));assert.equal(originalSegments[0].coordinates.length,61,'Preview/apply does not mutate the original, enabling undo');
+const rejected=async value=>assert.rejects(requestWalkingSection(waypoints,'pk.test-only',new AbortController().signal,async()=>Response.json(value)));
+await rejected({code:'NoRoute'});await rejected({code:'NoSegment'});await rejected({...response,routes:[{...response.routes[0],legs:[{steps:[{mode:'ferry'}]},{steps:[{mode:'walking'}]}]}]});
+await rejected({...response,waypoints:[{location:[32,35]},...response.waypoints.slice(1)]});
+await rejected({...response,routes:[{...response.routes[0],geometry:{type:'LineString',coordinates:[waypoints[0],waypoints[2]]}}]});
+await assert.rejects(requestWalkingSection(waypoints,'pk.test-only',new AbortController().signal,async()=>new Response('',{status:429})),/busy/);
+await assert.rejects(requestWalkingSection(waypoints,'pk.test-only',new AbortController().signal,async()=>{throw new Error('Network unavailable');}),/Network/);
+// A response can contain both legs yet retrace the outbound spur, hiding the return on the map.
+const junction=[via[0],35];
+const spur={...response.routes[0],distance:600,geometry:{type:'LineString',coordinates:[waypoints[0],junction,via,junction,waypoints[2]]}};
+await rejected({...response,routes:[spur]});
+const alternative=await requestWalkingSection(waypoints,'pk.test-only',new AbortController().signal,async()=>Response.json({...response,routes:[spur,response.routes[0]]}));
+assert.equal(alternative.coordinates.length,5);assert.equal(alternative.distance,720,'Choose a through-route instead of the shorter out-and-back');
+const resampledSpur={...spur,geometry:{type:'LineString',coordinates:[waypoints[0],junction,via,[via[0],35.0004],junction,waypoints[2]]}};
+await rejected({...response,routes:[resampledSpur]});
+const longTrail=Array.from({length:401},(_,i)=>[33+i*0.0001,35]),newLocation=[33.02,35.0008];
+let tries=0;
+const widened=await routeWalkingDetour(longTrail,200,newLocation,'pk.test-only',new AbortController().signal,async url=>{
+  tries++;const points=url.pathname.split('/').at(-1).split(';').map(p=>p.split(',').map(Number));
+  return Response.json(tries===1?{code:'NoRoute'}:{...response,waypoints:points.map(location=>({location})),routes:[{...response.routes[0],geometry:{type:'LineString',coordinates:[points[0],[points[0][0],points[1][1]],points[1],[points[2][0],points[1][1]],points[2]]}}]});
+});
+assert.equal(tries,2);assert.ok(widened.start<walkingAnchors(longTrail,200,newLocation).start);assert.ok(widened.end>walkingAnchors(longTrail,200,newLocation).end);
+const applied=applyWalkingSection([{kind:'main',coordinates:longTrail}],0,widened)[0].coordinates;
+assert.deepEqual(Array.from(applied.slice(0,widened.start)),longTrail.slice(0,widened.start));
+assert.deepEqual(Array.from(applied.slice(-longTrail.slice(widened.end+1).length)),longTrail.slice(widened.end+1),'Preserve the trail after the return connection');
+tries=0;await assert.rejects(routeWalkingDetour(longTrail,200,newLocation,'pk.test-only',new AbortController().signal,async()=>{tries++;return Response.json({code:'NoRoute'});}),/leaves and rejoins/);assert.equal(tries,3);
+tries=0;await assert.rejects(routeWalkingDetour(longTrail,200,newLocation,'pk.test-only',new AbortController().signal,async()=>{tries++;return new Response('',{status:429});}),/busy/);assert.equal(tries,1,'Do not retry rate limits');
+const cancelled=new AbortController();cancelled.abort();await assert.rejects(routeWalkingDetour(longTrail,200,newLocation,'pk.test-only',cancelled.signal,async()=>{throw Error('Must not fetch');}),/abort/i);
+console.log('PASS: through-route alternatives, spur rejection, wider departure/return anchors, cancellation and bounded retries; local same-line anchors, full walking geometry, snapped reconnect limits, non-walking/no-route rejection, no straight-line fallback, immutable application and unrelated line preservation.');

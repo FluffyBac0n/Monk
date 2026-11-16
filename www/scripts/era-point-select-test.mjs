@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+import ts from 'typescript';
+const jsx=(type,props)=>({type,props}),nodes=n=>!n || typeof n!=='object'?[]:Array.isArray(n)?n.flatMap(nodes):[n,...nodes(n.props?.children)];
+let states=[],cursor=0,chosen=-1;
+const hooks={useId:()=> 'point-picker',useRef:()=>({current:null}),useEffect(){},useState:v=>{const i=cursor++;if(!(i in states))states[i]=v;return [states[i],v=>states[i]=typeof v==='function'?v(states[i]):v];}};
+const exports={};vm.runInNewContext(ts.transpileModule(readFileSync(new URL('../components/EraPointSelect.tsx',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText,{exports,document:{body:{}},require:id=>({'react':hooks,'react-dom':{createPortal:node=>node},'react/jsx-runtime':{jsx,jsxs:jsx}}[id])});
+let value=2;const render=()=>{cursor=0;return exports.EraPointSelect({value,total:100000,disabled:false,onChange:index=>chosen=index});};
+let tree=render(),input=()=>nodes(tree).find(n=>n.type==='input');assert.equal(input().props.value,'3');input().props.onFocus({currentTarget:{select(){}}});tree=render();assert.equal(nodes(tree).filter(n=>n.props?.role==='option').length,40,'Large routes render a bounded option list');
+input().props.onChange({target:{value:'99999'}});tree=render();input().props.onKeyDown({key:'Enter',preventDefault(){}});assert.equal(chosen,99998,'Search can reach any point without rendering all points');
+value=99998;tree=render();input().props.onFocus({currentTarget:{select(){}}});tree=render();input().props.onKeyDown({key:'ArrowDown',preventDefault(){}});tree=render();input().props.onKeyDown({key:'Enter',preventDefault(){}});assert.equal(chosen,99999,'Keyboard navigation reaches the last point');
+input().props.onChange({target:{value:'100001'}});tree=render();chosen=-1;input().props.onKeyDown({key:'Enter',preventDefault(){}});assert.equal(chosen,-1,'Out-of-range input cannot select a point');
+console.log('PASS: bounded 100,000-point picker, arbitrary-point lookup, keyboard selection and invalid-input guard.');

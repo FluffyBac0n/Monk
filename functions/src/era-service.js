@@ -52,6 +52,28 @@ export function createEraService({db,bucket,authService}) {
     const [bytes]=await bucket.file(revision.payloadPath).download();
     return JSON.parse(bytes.toString('utf8'));
   }
+  async function deleteDraft(auth,data,trailId,id) {
+    return db.runTransaction(async tx=>{
+      await permission(tx,auth,trailId,['editor']);
+      const [snapshot,head]=await tx.getAll(revisionRef(trailId,id),workspace(trailId));
+      const revision=snapshot.data();
+      if(!snapshot.exists || revision.state==='deleted')throw new HttpsError('not-found','Draft unavailable. Reload the version list.');
+      if(!['draft','changes_requested'].includes(revision.state) || revision.verification)throw new HttpsError('failed-precondition','Only unapproved drafts can be deleted.');
+      if(data.expectedRevisionId===undefined || data.expectedRevisionId!==(head.data()?.latestRevisionId || null))throw new HttpsError('aborted','The version list changed. Reload before deleting.');
+      const releases=await tx.get(db.collection(`trails/${trailId}/releases`).where('revisionId','==',id).limit(1));
+      if(!releases.empty)throw new HttpsError('failed-precondition','A version used by a release cannot be deleted.');
+      let latestRevisionId=head.data()?.latestRevisionId || null;
+      if(latestRevisionId===id) {
+        const versions=await tx.get(workspace(trailId).collection('revisions').orderBy('createdAt','desc'));
+        latestRevisionId=versions.docs.find(row=>row.id!==id && row.data().state!=='deleted')?.id || null;
+      }
+      // Retain source objects and the immutable audit record; later versions can reference them.
+      tx.update(snapshot.ref,{state:'deleted',previousState:revision.state,deletedBy:auth.uid,deletedAt:time(),updatedAt:time()});
+      tx.set(workspace(trailId),{latestRevisionId,updatedAt:time()},{merge:true});
+      audit(tx,auth,trailId,'revision_deleted',id,{previousStatus:revision.state,source:revision.source || '',payloadHash:revision.payloadHash || null});
+      return {deleted:true,latestRevisionId};
+    });
+  }
   async function transitionSections(auth,data,snapshot) {
     const trailId=data.trailId,id=snapshot.id,action=data.action;
     if(!['submit','request_changes','approve','verify_section'].includes(action))throw new HttpsError('invalid-argument','Unknown route action.');
@@ -186,6 +208,7 @@ export function createEraService({db,bucket,authService}) {
       const trailId=check(()=>requireId(data.trailId));
       await db.runTransaction(tx=>permission(tx,auth,trailId,['editor']));
       if(data.preparation===true)await db.runTransaction(tx=>publisher(tx,auth,trailId));
+      const versionName=check(()=>text(data.versionName || '',80));
       const raw=typeof data.originalGeoJSON==='string' ? data.originalGeoJSON : null;
       if(raw && Buffer.byteLength(raw)>8*1024*1024) throw new HttpsError('invalid-argument','GeoJSON must be smaller than 8 MB.');
       if(raw)check(()=>parseGeoJSON(JSON.parse(raw)));
@@ -218,21 +241,32 @@ export function createEraService({db,bucket,authService}) {
           const sectionVerifications=body.sectionSchema===1?retainSectionVerification(prior?.data(),validation,trail.data().verificationAuthority || null):{};
           const previousVerification=prior?.data()?.verification;
           const verification=body.sectionSchema===1 && previousVerification?.routeHash===validation.routeHash && previousVerification.authorityHash===fingerprint(trail.data().verificationAuthority || null) ? previousVerification : null;
-          tx.create(ref,{trailId,state:verification?'approved':'draft',verification,...(body.sectionSchema===1?{sectionSchema:1,sections:validation.sections,sectionVerifications,routeHash:validation.routeHash}:{}),payloadPath,preparedBy:data.preparation===true && p.admin?auth.uid:null,preparedRouteHash:data.preparation===true && p.admin?validation.routeHash || null:null,originalObjects:[...(prior?.data()?.originalObjects || []).filter(o=>body.sections?.some(s=>s.originalHash===o.hash)),...originalObjects],originalPath:originalPath || prior?.data()?.originalPath || null,
+          tx.create(ref,{trailId,versionName,state:verification?'approved':'draft',verification,...(body.sectionSchema===1?{sectionSchema:1,sections:validation.sections,sectionVerifications,routeHash:validation.routeHash}:{}),payloadPath,preparedBy:data.preparation===true && p.admin?auth.uid:null,preparedRouteHash:data.preparation===true && p.admin?validation.routeHash || null:null,originalObjects:[...(prior?.data()?.originalObjects || []).filter(o=>body.sections?.some(s=>s.originalHash===o.hash)),...originalObjects],originalPath:originalPath || prior?.data()?.originalPath || null,
             sourceHash:raw ? createHash('sha256').update(raw).digest('hex') : prior?.data()?.sourceHash || null, payloadHash:validation.payloadHash,contextHash:validation.contextHash,
             baseReleaseId:trail.data()?.publishedReleaseId || null,contributors,organisationId:p.organisationId,
             source:body.source,sourceType:body.sourceType || 'unknown',sourceUrl:body.sourceUrl || '',attribution:body.attribution,elevationSource:body.elevationSource,pointCount:validation.pointCount,totalDistanceKm:validation.totalDistanceKm,
-            errors:validation.errors,warnings:validation.warnings,createdBy:auth.uid,createdAt:time(),updatedAt:time()});
+            errors:validation.errors,warnings:validation.warnings,createdBy:auth.uid,createdByName:auth.token.name || auth.token.email || 'Trail editor',createdAt:time(),updatedAt:time()});
           tx.set(workspace(trailId),{latestRevisionId:ref.id,updatedAt:time()},{merge:true});
-          audit(tx,auth,trailId,raw?'geojson_uploaded':'revision_saved',ref.id,{organisationId:p.organisationId,payloadHash:validation.payloadHash,previousRevisionId:prior?.id || null,...(body.sectionSchema===1?{sections:validation.sections.map(row=>({id:row.id,name:row.name,hash:row.hash,totalDistanceKm:row.totalDistanceKm})),previousSections:prior?.data()?.sections?.map(row=>({id:row.id,name:row.name,hash:row.hash,totalDistanceKm:row.totalDistanceKm})) || []}:{})});
+          audit(tx,auth,trailId,raw?'geojson_uploaded':'revision_saved',ref.id,{organisationId:p.organisationId,versionName,payloadHash:validation.payloadHash,previousRevisionId:prior?.id || null,...(body.sectionSchema===1?{sections:validation.sections.map(row=>({id:row.id,name:row.name,hash:row.hash,totalDistanceKm:row.totalDistanceKm})),previousSections:prior?.data()?.sections?.map(row=>({id:row.id,name:row.name,hash:row.hash,totalDistanceKm:row.totalDistanceKm})) || []}:{})});
         });
       } catch(e) {await Promise.all([payloadPath,...originalObjects.map(o=>o.path),...(originalPath?[originalPath]:[])].map(path=>bucket.file(path).delete().catch(()=>{})));throw e;}
       return {revisionId:ref.id};
     },
+    getEraRevisionAuthors:async ({auth,data}) => {
+      const trailId=check(()=>requireId(data.trailId));
+      const ids=await db.runTransaction(async tx=>{
+        await permission(tx,auth,trailId);
+        const versions=await tx.get(workspace(trailId).collection('revisions'));
+        return [...new Set(versions.docs.filter(row=>row.data().state!=='deleted').map(row=>row.data().createdBy).filter(id=>typeof id==='string' && id))];
+      });
+      const authors={};
+      for(let i=0;i<ids.length;i+=100){const result=await authService.getUsers(ids.slice(i,i+100).map(uid=>({uid})));for(const user of result.users)authors[user.uid]=user.displayName || user.email || 'Trail editor';}
+      return {authors};
+    },
     getEraRevision:async ({auth,data}) => {
       const trailId=check(()=>requireId(data.trailId)),id=check(()=>requireId(data.revisionId));
       const revision=await db.runTransaction(async tx=>{await permission(tx,auth,trailId);return tx.get(revisionRef(trailId,id));});
-      if(!revision.exists) throw new HttpsError('not-found','Revision unavailable.');
+      if(!revision.exists || revision.data().state==='deleted') throw new HttpsError('not-found','Revision unavailable.');
       const body=await payloadFor(revision.data());
       // Viewing/editing geometry does not need an expensive context-wide review.
       // Permission checks above are identical for both modes; publishing always revalidates.
@@ -244,6 +278,7 @@ export function createEraService({db,bucket,authService}) {
     transitionEraRevision:async ({auth,data}) => {
       const trailId=check(()=>requireId(data.trailId)),id=check(()=>requireId(data.revisionId));
       const action=data.action;
+      if(action==='delete')return deleteDraft(auth,data,trailId,id);
       const candidate=await db.runTransaction(async tx=>{await permission(tx,auth,trailId);return tx.get(revisionRef(trailId,id));});
       if(candidate.data()?.sectionSchema===1 && action!=='publish')return transitionSections(auth,data,candidate);
       if(!['submit','request_changes','approve','publish'].includes(action)) throw new HttpsError('invalid-argument','Unknown revision action.');

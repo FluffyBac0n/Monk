@@ -52,5 +52,5 @@ assert.equal(chunkReads, 4);
 releaseId = 'new-release';
 await loadModule('trail-route').loadTrailRoute('trail');
 assert.equal(chunkReads, 5, 'A new published release invalidates geometry even if metadata counts match');
-assert.deepEqual(Object.keys(cache.get('test-project:trail')).sort(), ['coordinates', 'revision']);
+assert.deepEqual(Object.keys(cache.get('test-project:trail:geometry-v2')).sort(), ['coordinates', 'revision']);
 console.log('Passed: concurrent preload deduplication, reload cache reuse, version invalidation, failed-load retry, cache fallback and public-geometry-only storage.');

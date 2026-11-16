@@ -20,7 +20,7 @@ export function validateRouteSegments(segments:Segment[]) {
   return segments;
 }
 
-export function parseRouteFile(source:string, filename:string):RouteImport {
+export function parseRouteFile(source:string, filename:string, pointsOnly=false):RouteImport {
   let segments:Segment[]=[], attribution='', elevationSource='', routeSource=filename;
   if (/\.gpx$/i.test(filename) || source.trimStart().startsWith('<')) {
     if (/<!DOCTYPE|<!ENTITY/i.test(source)) throw new Error('Use a GPX file without document type or entity declarations.');
@@ -28,7 +28,7 @@ export function parseRouteFile(source:string, filename:string):RouteImport {
     const root=document.documentElement;
     if (!root || root.localName!=='gpx' || Array.from(document.getElementsByTagName('*')).some(node=>node.localName==='parsererror')) throw new Error('This GPX file could not be read. Check the file and try again.');
     const coordinate=(point:Element) => {
-      const longitude=point.getAttribute('lon'),latitude=point.getAttribute('lat'),elevation=child(point,'ele');
+      const longitude=point.getAttribute('lon'),latitude=point.getAttribute('lat'),elevation=pointsOnly?undefined:child(point,'ele');
       if (!longitude?.trim() || !latitude?.trim()) throw new Error('A GPX point is missing its latitude or longitude.');
       const numeric=/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
       if(!numeric.test(longitude.trim()) || !numeric.test(latitude.trim()) || (elevation && !numeric.test(text(elevation))))throw new Error('The GPX file contains a non-numeric coordinate or elevation.');
@@ -58,6 +58,7 @@ export function parseRouteFile(source:string, filename:string):RouteImport {
       else throw new Error('The route file must contain lines, not markers or areas.');
     };
     visit(json);
+    if(pointsOnly)segments=segments.map(segment=>({...segment,coordinates:segment.coordinates.map(point=>Array.isArray(point)?point.slice(0,2):point)}));
     validateRouteSegments(segments);
     elevationSource=segments.some(section=>section.coordinates.some(point=>point.length===3)) ? `GeoJSON file: ${filename}` : '';
   }

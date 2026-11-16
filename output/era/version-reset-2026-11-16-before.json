@@ -1,0 +1,3925 @@
+[
+  {
+    "id": "cyprus-e4",
+    "head": {
+      "name": "projects/eurotrex/databases/(default)/documents/eraWorkspaces/cyprus-e4",
+      "fields": {
+        "latestRevisionId": {
+          "stringValue": "LwIgOl2npROYlOqqyMTO"
+        },
+        "updatedAt": {
+          "timestampValue": "2026-11-15T10:57:16.079Z"
+        }
+      },
+      "createTime": "2026-10-25T13:47:58.687898Z",
+      "updateTime": "2026-11-15T10:57:16.101321Z"
+    },
+    "trail": {
+      "name": "projects/eurotrex/databases/(default)/documents/trails/cyprus-e4",
+      "fields": {
+        "endStageId": {
+          "stringValue": "1-larnaka-airport"
+        },
+        "endStageName": {
+          "stringValue": "Larnaka Airport"
+        },
+        "excursionCount": {
+          "integerValue": "1"
+        },
+        "detourCount": {
+          "integerValue": "1"
+        },
+        "updatedAt": {
+          "timestampValue": "2026-08-07T13:15:48.008296Z"
+        },
+        "lodgingCount": {
+          "integerValue": "192"
+        },
+        "stageCount": {
+          "integerValue": "123"
+        },
+        "totalDistanceKm": {
+          "doubleValue": 558.091042780747
+        },
+        "startStageName": {
+          "stringValue": "Pafos Airport"
+        },
+        "verificationAuthority": {
+          "mapValue": {
+            "fields": {
+              "organisationName": {
+                "stringValue": "EuroTrex Administration"
+              },
+              "country": {
+                "stringValue": "Cyprus"
+              },
+              "scope": {
+                "stringValue": "Cyprus E4"
+              },
+              "organisationId": {
+                "stringValue": "97ac6fdb-f225-4622-9bde-a2e258e382e6"
+              }
+            }
+          }
+        },
+        "startStageId": {
+          "stringValue": "123-pafos-airport"
+        },
+        "id": {
+          "stringValue": "cyprus-e4"
+        },
+        "routeVersion": {
+          "integerValue": "1"
+        },
+        "country": {
+          "stringValue": "Cyprus"
+        },
+        "routePointCount": {
+          "integerValue": "23107"
+        },
+        "name": {
+          "stringValue": "Cyprus E4"
+        }
+      },
+      "createTime": "2026-06-30T18:49:13.624150Z",
+      "updateTime": "2026-11-06T20:20:35.781795Z"
+    },
+    "revisions": [
+      {
+        "name": "projects/eurotrex/databases/(default)/documents/eraWorkspaces/cyprus-e4/revisions/4VE2QTQ3BUDxwVmBXfcz",
+        "fields": {
+          "updatedAt": {
+            "timestampValue": "2026-11-15T10:04:17.233Z"
+          },
+          "payloadHash": {
+            "stringValue": "c3292418aedbcff9eaf5f7f4d4bda86668cdf9ea78ebb5fb61c6c999f778db3a"
+          },
+          "elevationSource": {
+            "stringValue": ""
+          },
+          "routeHash": {
+            "stringValue": "dda04f4fbf93fc659d8eb356552d8ac14f150311623021cf0a1444c49288a66a"
+          },
+          "errors": {
+            "arrayValue": {
+              "values": [
+                {
+                  "stringValue": "Cyprus E4: Record the source type, source and attribution."
+                }
+              ]
+            }
+          },
+          "baseReleaseId": {
+            "nullValue": null
+          },
+          "totalDistanceKm": {
+            "doubleValue": 557.9626084645713
+          },
+          "contextHash": {
+            "stringValue": "dcc0e822db96c2ab96f9c8bc747990b315d28a3f34ce43d74ece5ce1e9023db7"
+          },
+          "preparedBy": {
+            "nullValue": null
+          },
+          "originalObjects": {
+            "arrayValue": {}
+          },
+          "contributors": {
+            "arrayValue": {
+              "values": [
+                {
+                  "stringValue": "1CEYnVwfpidg5rfEqyJbx6eAgIJ3"
+                }
+              ]
+            }
+          },
+          "warnings": {
+            "arrayValue": {}
+          },
+          "state": {
+            "stringValue": "draft"
+          },
+          "pointCount": {
+            "integerValue": "23234"
+          },
+          "attribution": {
+            "stringValue": "OpenStreetMap contributors · https://www.openstreetmap.org/copyright"
+          },
+          "payloadPath": {
+            "stringValue": "era-private/cyprus-e4/4VE2QTQ3BUDxwVmBXfcz/payload.json"
+          },
+          "sectionSchema": {
+            "integerValue": "1"
+          },
+          "source": {
+            "stringValue": "Cyprus E4 — Waymarked Trails · cyprus-e4-upload-test.gpx"
+          },
+          "sourceUrl": {
+            "stringValue": ""
+          },
+          "verification": {
+            "nullValue": null
+          },
+          "trailId": {
+            "stringValue": "cyprus-e4"
+          },
+          "originalPath": {
+            "stringValue": "era-private/cyprus-e4/4VE2QTQ3BUDxwVmBXfcz/original.geojson"
+          },
+          "createdBy": {
+            "stringValue": "1CEYnVwfpidg5rfEqyJbx6eAgIJ3"
+          },
+          "organisationId": {
+            "stringValue": "97ac6fdb-f225-4622-9bde-a2e258e382e6"
+          },
+          "sourceHash": {
+            "stringValue": "d2264c1f480667bf1d2bc53bc029fa7b99c485aeec785483bb4405746a1b364e"
+          },
+          "sectionVerifications": {
+            "mapValue": {}
+          },
+          "createdAt": {
+            "timestampValue": "2026-11-15T10:04:17.233Z"
+          },
+          "sections": {
+            "arrayValue": {
+              "values": [
+                {
+                  "mapValue": {
+                    "fields": {
+                      "id": {
+                        "stringValue": "route"
+                      },
+                      "name": {
+                        "stringValue": "Cyprus E4"
+                      },
+                      "source": {
+                        "stringValue": "Cyprus E4 — Waymarked Trails · cyprus-e4-upload-test.gpx"
+                      },
+                      "attribution": {
+                        "stringValue": "OpenStreetMap contributors · https://www.openstreetmap.org/copyright"
+                      },
+                      "sourceType": {
+                        "stringValue": "unknown"
+                      },
+                      "sourceUrl": {
+                        "stringValue": ""
+                      },
+                      "originalFilename": {
+                        "stringValue": ""
+                      },
+                      "originalHash": {
+                        "stringValue": ""
+                      },
+                      "hash": {
+                        "stringValue": "40d15585f232d32f4d8be6c4dbec0a5e184f464c000c904cb1cc40bfff2e772a"
+                      },
+                      "pointCount": {
+                        "integerValue": "23234"
+                      },
+                      "totalDistanceKm": {
+                        "doubleValue": 557.9626084645713
+                      },
+                      "errors": {
+                        "arrayValue": {
+                          "values": [
+                            {
+                              "stringValue": "Record the source type, source and attribution."
+                            }
+                          ]
+                        }
+                      },
+                      "warnings": {
+                        "arrayValue": {}
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "sourceType": {
+            "stringValue": "unknown"
+          },
+          "preparedRouteHash": {
+            "nullValue": null
+          }
+        },
+        "createTime": "2026-11-15T10:04:17.257208Z",
+        "updateTime": "2026-11-15T10:04:17.257208Z"
+      },
+      {
+        "name": "projects/eurotrex/databases/(default)/documents/eraWorkspaces/cyprus-e4/revisions/5oGVIeQ335a6TacVKASm",
+        "fields": {
+          "sourceType": {
+            "stringValue": "member_organisation"
+          },
+          "contributors": {
+            "arrayValue": {
+              "values": [
+                {
+                  "stringValue": "1CEYnVwfpidg5rfEqyJbx6eAgIJ3"
+                }
+              ]
+            }
+          },
+          "organisationId": {
+            "stringValue": "97ac6fdb-f225-4622-9bde-a2e258e382e6"
+          },
+          "approveAt": {
+            "timestampValue": "2026-11-15T10:10:02.324Z"
+          },
+          "createdBy": {
+            "stringValue": "1CEYnVwfpidg5rfEqyJbx6eAgIJ3"
+          },
+          "elevationSource": {
+            "stringValue": ""
+          },
+          "source": {
+            "stringValue": "Cyprus E4 — Waymarked Trails · cyprus-e4-upload-test.gpx"
+          },
+          "sourceHash": {
+            "stringValue": "d2264c1f480667bf1d2bc53bc029fa7b99c485aeec785483bb4405746a1b364e"
+          },
+          "baseReleaseId": {
+            "nullValue": null
+          },
+          "payloadHash": {
+            "stringValue": "e4defb21670f6ac664df1abe2f73340897d9b90b84e7a1ba19e15737f9ce0b76"
+          },
+          "sourceUrl": {
+            "stringValue": ""
+          },
+          "approveBy": {
+            "stringValue": "1CEYnVwfpidg5rfEqyJbx6eAgIJ3"
+          },
+          "createdAt": {
+            "timestampValue": "2026-11-15T10:09:32.318Z"
+          },
+          "totalDistanceKm": {
+            "doubleValue": 560.3193887889344
+          },
+          "originalObjects": {
+            "arrayValue": {}
+          },
+          "contextHash": {
+            "stringValue": "dcc0e822db96c2ab96f9c8bc747990b315d28a3f34ce43d74ece5ce1e9023db7"
+          },
+          "sections": {
+            "arrayValue": {
+              "values": [
+                {
+                  "mapValue": {
+                    "fields": {
+                      "id": {
+                        "stringValue": "route"
+                      },
+                      "name": {
+                        "stringValue": "Cyprus E4"
+                      },
+                      "source": {
+                        "stringValue": "Cyprus E4 — Waymarked Trails · cyprus-e4-upload-test.gpx"
+                      },
+                      "attribution": {
+                        "stringValue": "OpenStreetMap contributors · https://www.openstreetmap.org/copyright"
+                      },
+                      "sourceType": {
+                        "stringValue": "member_organisation"
+                      },
+                      "sourceUrl": {
+                        "stringValue": ""
+                      },
+                      "originalFilename": {
+                        "stringValue": ""
+                      },
+                      "originalHash": {
+                        "stringValue": ""
+                      },
+                      "hash": {
+                        "stringValue": "10c63a24f12155196d0df46af69f638f37fb5b6a6cc1e2a210c753a83bede1e4"
+                      },
+                      "pointCount": {
+                        "integerValue": "23234"
+                      },
+                      "totalDistanceKm": {
+                        "doubleValue": 560.3193887889344
+                      },
+                      "errors": {
+                        "arrayValue": {}
+                      },
+                      "warnings": {
+                        "arrayValue": {}
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "sectionSchema": {
+            "integerValue": "1"
+          },
+          "errors": {
+            "arrayValue": {}
+          },
+          "routeHash": {
+            "stringValue": "a089dcf0882650c5c88cda127564c7986c41c2187377bde04225214b431e2658"
+          },
+          "pointCount": {
+            "integerValue": "23234"
+          },
+          "attribution": {
+            "stringValue": "OpenStreetMap contributors · https://www.openstreetmap.org/copyright"
+          },
+          "trailId": {
+            "stringValue": "cyprus-e4"
+          },
+          "payloadPath": {
+            "stringValue": "era-private/cyprus-e4/5oGVIeQ335a6TacVKASm/payload.json"
+          },
+          "updatedAt": {
+            "timestampValue": "2026-11-15T10:10:02.324Z"
+          },
+          "preparedBy": {
+            "nullValue": null
+          },
+          "note": {
+            "stringValue": ""
+          },
+          "originalPath": {
+            "stringValue": "era-private/cyprus-e4/4VE2QTQ3BUDxwVmBXfcz/original.geojson"
+          },
+          "state": {
+            "stringValue": "approved"
+          },
+          "verification": {
+            "mapValue": {
+              "fields": {
+                "criteriaVersion": {
+                  "stringValue": "era-e-path-article7-2024-09"
+                },
+                "authorityHash": {
+                  "stringValue": "a757fe3bd540e268e2ef82aee7c2eb23fb51fc6c28581db684ff008c325f9f31"
+                },
+                "organisationId": {
+                  "stringValue": "97ac6fdb-f225-4622-9bde-a2e258e382e6"
+                },
+                "routeHash": {
+                  "stringValue": "a089dcf0882650c5c88cda127564c7986c41c2187377bde04225214b431e2658"
+                },
+                "verifierName": {
+                  "stringValue": "Andreas Michaelides — EuroTrex test admin"
+                },
+                "verifiedAt": {
+                  "timestampValue": "2026-11-15T10:10:02.324Z"
+                },
+                "status": {
+                  "stringValue": "verified"
+                },
+                "payloadHash": {
+                  "stringValue": "a089dcf0882650c5c88cda127564c7986c41c2187377bde04225214b431e2658"
+                },
+                "scope": {
+                  "stringValue": "Cyprus E4"
+                },
+                "revisionId": {
+                  "stringValue": "5oGVIeQ335a6TacVKASm"
+                },
+                "organisationName": {
+                  "stringValue": "EuroTrex Administration"
+                },
+                "verifiedBy": {
+                  "stringValue": "1CEYnVwfpidg5rfEqyJbx6eAgIJ3"
+                },
+                "criteria": {
+                  "mapValue": {
+                    "fields": {
+                      "maintenance": {
+                        "booleanValue": true
+                      },
+                      "sustainability": {
+                        "booleanValue": true
+                      },
+                      "public_transport": {
+                        "booleanValue": true
+                      },
+                      "authority_acceptance": {
+                        "booleanValue": true
+                      },
+                      "mapped_description": {
+                        "booleanValue": true
+                      },
+                      "recreational_value": {
+                        "booleanValue": true
+                      },
+                      "identity": {
+                        "booleanValue": true
+                      },
+                      "marking": {
+                        "booleanValue": true
+                      }
+                    }
+                  }
+                },
+                "country": {
+                  "stringValue": "Cyprus"
+                }
+              }
+            }
+          },
+          "warnings": {
+            "arrayValue": {}
+          },
+          "sectionVerifications": {
+            "mapValue": {
+              "fields": {
+                "route": {
+                  "mapValue": {
+                    "fields": {
+                      "organisationName": {
+                        "stringValue": "EuroTrex Administration"
+                      },
+                      "verifierName": {
+                        "stringValue": "Andreas Michaelides — EuroTrex test admin"
+                      },
+                      "sectionHash": {
+                        "stringValue": "10c63a24f12155196d0df46af69f638f37fb5b6a6cc1e2a210c753a83bede1e4"
+                      },
+                      "criteriaVersion": {
+                        "stringValue": "era-e-path-article7-2024-09"
+                      },
+                      "country": {
+                        "stringValue": "Cyprus"
+                      },
+                      "payloadHash": {
+                        "stringValue": "a089dcf0882650c5c88cda127564c7986c41c2187377bde04225214b431e2658"
+                      },
+                      "verifiedAt": {
+                        "timestampValue": "2026-11-15T10:10:02.324Z"
+                      },
+                      "authorityHash": {
+                        "stringValue": "a757fe3bd540e268e2ef82aee7c2eb23fb51fc6c28581db684ff008c325f9f31"
+                      },
+                      "verifiedBy": {
+                        "stringValue": "1CEYnVwfpidg5rfEqyJbx6eAgIJ3"
+                      },
+                      "revisionId": {
+                        "stringValue": "5oGVIeQ335a6TacVKASm"
+                      },
+                      "scope": {
+                        "stringValue": "Cyprus E4"
+                      },
+                      "status": {
+                        "stringValue": "verified"
+                      },
+                      "criteria": {
+                        "mapValue": {
+                          "fields": {
+                            "recreational_value": {
+                              "booleanValue": true
+                            },
+                            "public_transport": {
+                              "booleanValue": true
+                            },
+                            "maintenance": {
+                              "booleanValue": true
+                            },
+                            "mapped_description": {
+                              "booleanValue": true
+                            },
+                            "identity": {
+                              "booleanValue": true
+                            },
+                            "authority_acceptance": {
+                              "booleanValue": true
+                            },
+                            "sustainability": {
+                              "booleanValue": true
+                            },
+                            "marking": {
+                              "booleanValue": true
+                            }
+                          }
+                        }
+                      },
+                      "organisationId": {
+                        "stringValue": "97ac6fdb-f225-4622-9bde-a2e258e382e6"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "preparedRouteHash": {
+            "nullValue": null
+          }
+        },
+        "createTime": "2026-11-15T10:09:32.345892Z",
+        "updateTime": "2026-11-15T10:10:02.369035Z"
+      },
+      {
+        "name": "projects/eurotrex/databases/(default)/documents/eraWorkspaces/cyprus-e4/revisions/B3ZW9tNaXR5D7H33X3dh",
+        "fields": {
+          "baseReleaseId": {
+            "nullValue": null
+          },
+          "approveBy": {
+            "stringValue": "1CEYnVwfpidg5rfEqyJbx6eAgIJ3"
+          },
+          "createdAt": {
+            "timestampValue": "2026-11-08T19:39:13.032Z"
+          },
+          "trailId": {
+            "stringValue": "cyprus-e4"
+          },
+          "contributors": {
+            "arrayValue": {
+              "values": [
+                {
+                  "stringValue": "1CEYnVwfpidg5rfEqyJbx6eAgIJ3"
+                }
+              ]
+            }
+          },
+          "sourceUrl": {
+            "stringValue": ""
+          },
+          "sourceType": {
+            "stringValue": "community"
+          },
+          "sections": {
+            "arrayValue": {
+              "values": [
+                {
+                  "mapValue": {
+                    "fields": {
+                      "id": {
+                        "stringValue": "whole-trail"
+                      },
+                      "name": {
+                        "stringValue": "Cyprus E4"
+                      },
+                      "source": {
+                        "stringValue": "Cyprus E4 — Waymarked Trails · cyprus-e4-upload-test.gpx"
+                      },
+                      "attribution": {
+                        "stringValue": "OpenStreetMap contributors · https://www.openstreetmap.org/copyright"
+                      },
+                      "sourceType": {
+                        "stringValue": "community"
+                      },
+                      "sourceUrl": {
+                        "stringValue": ""
+                      },
+                      "originalFilename": {
+                        "stringValue": "cyprus-e4-upload-test.gpx"
+                      },
+                      "originalHash": {
+                        "stringValue": "edce6b5b118c127d3019f7ef631c02f44f16adc351ae6998804dba793fc49a6d"
+                      },
+                      "hash": {
+                        "stringValue": "e5d06dec1544a4850c2864d97bcd17f3dded5c4a7812cb5d79ccaf9c655619c9"
+                      },
+                      "pointCount": {
+                        "integerValue": "23234"
+                      },
+                      "totalDistanceKm": {
+                        "doubleValue": 557.9626084645713
+                      },
+                      "errors": {
+                        "arrayValue": {}
+                      },
+                      "warnings": {
+                        "arrayValue": {}
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "payloadPath": {
+            "stringValue": "era-private/cyprus-e4/B3ZW9tNaXR5D7H33X3dh/payload.json"
+          },
+          "attribution": {
+            "stringValue": "OpenStreetMap contributors · https://www.openstreetmap.org/copyright"
+          },
+          "approveAt": {
+            "timestampValue": "2026-11-08T19:39:27.539Z"
+          },
+          "createdBy": {
+            "stringValue": "1CEYnVwfpidg5rfEqyJbx6eAgIJ3"
+          },
+          "errors": {
+            "arrayValue": {}
+          },
+          "sourceHash": {
+            "stringValue": "d2264c1f480667bf1d2bc53bc029fa7b99c485aeec785483bb4405746a1b364e"
+          },
+          "originalObjects": {
+            "arrayValue": {
+              "values": [
+                {
+                  "mapValue": {
+                    "fields": {
+                      "name": {
+                        "stringValue": "cyprus-e4-upload-test.gpx"
+                      },
+                      "path": {
+                        "stringValue": "era-private/cyprus-e4/B3ZW9tNaXR5D7H33X3dh/original-0"
+                      },
+                      "hash": {
+                        "stringValue": "edce6b5b118c127d3019f7ef631c02f44f16adc351ae6998804dba793fc49a6d"
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "contextHash": {
+            "stringValue": "dcc0e822db96c2ab96f9c8bc747990b315d28a3f34ce43d74ece5ce1e9023db7"
+          },
+          "totalDistanceKm": {
+            "doubleValue": 557.9626084645713
+          },
+          "sectionSchema": {
+            "integerValue": "1"
+          },
+          "preparedRouteHash": {
+            "nullValue": null
+          },
+          "note": {
+            "stringValue": ""
+          },
+          "organisationId": {
+            "stringValue": "97ac6fdb-f225-4622-9bde-a2e258e382e6"
+          },
+          "warnings": {
+            "arrayValue": {}
+          },
+          "sectionVerifications": {
+            "mapValue": {
+              "fields": {
+                "whole-trail": {
+                  "mapValue": {
+                    "fields": {
+                      "verifierName": {
+                        "stringValue": "Andreas Michaelides — EuroTrex test admin"
+                      },
+                      "verifiedBy": {
+                        "stringValue": "1CEYnVwfpidg5rfEqyJbx6eAgIJ3"
+                      },
+                      "revisionId": {
+                        "stringValue": "B3ZW9tNaXR5D7H33X3dh"
+                      },
+                      "authorityHash": {
+                        "stringValue": "a757fe3bd540e268e2ef82aee7c2eb23fb51fc6c28581db684ff008c325f9f31"
+                      },
+                      "criteria": {
+                        "mapValue": {
+                          "fields": {
+                            "maintenance": {
+                              "booleanValue": true
+                            },
+                            "identity": {
+                              "booleanValue": true
+                            },
+                            "mapped_description": {
+                              "booleanValue": true
+                            },
+                            "public_transport": {
+                              "booleanValue": true
+                            },
+                            "sustainability": {
+                              "booleanValue": true
+                            },
+                            "marking": {
+                              "booleanValue": true
+                            },
+                            "recreational_value": {
+                              "booleanValue": true
+                            },
+                            "authority_acceptance": {
+                              "booleanValue": true
+                            }
+                          }
+                        }
+                      },
+                      "payloadHash": {
+                        "stringValue": "4bd02965a7653b3b2ea6b3f7ab696a488c1afa066e20a1a5da6b9c01e2bb9760"
+                      },
+                      "criteriaVersion": {
+                        "stringValue": "era-e-path-article7-2024-09"
+                      },
+                      "scope": {
+                        "stringValue": "Cyprus E4"
+                      },
+                      "sectionHash": {
+                        "stringValue": "e5d06dec1544a4850c2864d97bcd17f3dded5c4a7812cb5d79ccaf9c655619c9"
+                      },
+                      "verifiedAt": {
+                        "timestampValue": "2026-11-08T19:39:27.539Z"
+                      },
+                      "status": {
+                        "stringValue": "verified"
+                      },
+                      "country": {
+                        "stringValue": "Cyprus"
+                      },
+                      "organisationId": {
+                        "stringValue": "97ac6fdb-f225-4622-9bde-a2e258e382e6"
+                      },
+                      "organisationName": {
+                        "stringValue": "EuroTrex Administration"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "pointCount": {
+            "integerValue": "23234"
+          },
+          "verification": {
+            "mapValue": {
+              "fields": {
+                "revisionId": {
+                  "stringValue": "B3ZW9tNaXR5D7H33X3dh"
+                },
+                "verifiedBy": {
+                  "stringValue": "1CEYnVwfpidg5rfEqyJbx6eAgIJ3"
+                },
+                "verifierName": {
+                  "stringValue": "Andreas Michaelides — EuroTrex test admin"
+                },
+                "scope": {
+                  "stringValue": "Cyprus E4"
+                },
+                "country": {
+                  "stringValue": "Cyprus"
+                },
+                "payloadHash": {
+                  "stringValue": "4bd02965a7653b3b2ea6b3f7ab696a488c1afa066e20a1a5da6b9c01e2bb9760"
+                },
+                "status": {
+                  "stringValue": "verified"
+                },
+                "organisationId": {
+                  "stringValue": "97ac6fdb-f225-4622-9bde-a2e258e382e6"
+                },
+                "routeHash": {
+                  "stringValue": "4bd02965a7653b3b2ea6b3f7ab696a488c1afa066e20a1a5da6b9c01e2bb9760"
+                },
+                "authorityHash": {
+                  "stringValue": "a757fe3bd540e268e2ef82aee7c2eb23fb51fc6c28581db684ff008c325f9f31"
+                },
+                "verifiedAt": {
+                  "timestampValue": "2026-11-08T19:39:27.539Z"
+                },
+                "organisationName": {
+                  "stringValue": "EuroTrex Administration"
+                },
+                "criteria": {
+                  "mapValue": {
+                    "fields": {
+                      "mapped_description": {
+                        "booleanValue": true
+                      },
+                      "maintenance": {
+                        "booleanValue": true
+                      },
+                      "public_transport": {
+                        "booleanValue": true
+                      },
+                      "identity": {
+                        "booleanValue": true
+                      },
+                      "authority_acceptance": {
+                        "booleanValue": true
+                      },
+                      "sustainability": {
+                        "booleanValue": true
+                      },
+                      "recreational_value": {
+                        "booleanValue": true
+                      },
+                      "marking": {
+                        "booleanValue": true
+                      }
+                    }
+                  }
+                },
+                "criteriaVersion": {
+                  "stringValue": "era-e-path-article7-2024-09"
+                }
+              }
+            }
+          },
+          "payloadHash": {
+            "stringValue": "9be27251eb52c2e56d9f5270954aaa24756965cc49487f91c2e2438946ac06a9"
+          },
+          "updatedAt": {
+            "timestampValue": "2026-11-08T19:39:27.539Z"
+          },
+          "source": {
+            "stringValue": "Cyprus E4 — Waymarked Trails · cyprus-e4-upload-test.gpx"
+          },
+          "state": {
+            "stringValue": "approved"
+          },
+          "preparedBy": {
+            "nullValue": null
+          },
+          "routeHash": {
+            "stringValue": "4bd02965a7653b3b2ea6b3f7ab696a488c1afa066e20a1a5da6b9c01e2bb9760"
+          },
+          "elevationSource": {
+            "stringValue": ""
+          },
+          "originalPath": {
+            "stringValue": "era-private/cyprus-e4/uJL1cVtNaW5WuToONQ6h/original.geojson"
+          }
+        },
+        "createTime": "2026-11-08T19:39:13.056974Z",
+        "updateTime": "2026-11-08T19:39:27.577802Z"
+      },
+      {
+        "name": "projects/eurotrex/databases/(default)/documents/eraWorkspaces/cyprus-e4/revisions/B5DCtwGCd8s7XuzQvooc",
+        "fields": {
+          "payloadPath": {
+            "stringValue": "era-private/cyprus-e4/B5DCtwGCd8s7XuzQvooc/payload.json"
+          },
+          "attribution": {
+            "stringValue": ""
+          },
+          "source": {
+            "stringValue": ""
+          },
+          "createdBy": {
+            "stringValue": "1CEYnVwfpidg5rfEqyJbx6eAgIJ3"
+          },
+          "payloadHash": {
+            "stringValue": "1bf3fa8d0cbc219af3e2431a97a4727cb347a775f7d9856c8d44c24d3e1f0d5a"
+          },
+          "organisationId": {
+            "nullValue": null
+          },
+          "originalPath": {
+            "stringValue": "era-private/cyprus-e4/B5DCtwGCd8s7XuzQvooc/original.geojson"
+          },
+          "errors": {
+            "arrayValue": {
+              "values": [
+                {
+                  "stringValue": "Gap before segment 4. Join or reclassify it explicitly."
+                },
+                {
+                  "stringValue": "Gap before segment 5. Join or reclassify it explicitly."
+                },
+                {
+                  "stringValue": "A main-route leg exceeds 5 km. Add the missing geometry."
+                },
+                {
+                  "stringValue": "Main-route elevation is missing. Supply elevation-enriched GeoJSON."
+                },
+                {
+                  "stringValue": "Record the elevation source."
+                },
+                {
+                  "stringValue": "Record the route source and attribution."
+                },
+                {
+                  "stringValue": "Review affected excursions and detours."
+                },
+                {
+                  "stringValue": "Larnaka Airport: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Pyla S: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Smigies Picnic site: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Moutti tis Sotiras Excursion: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Aphrodites and Adonis Oak: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Kefalovrisia Spring: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Baths of Aphrodite: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Fontana Amorosa: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Akamas Water Fountain: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Lara Beach: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Avakas Gorge: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Agia Matrona I Rossida: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "CTO Beach: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Agios Georgios Pegeias: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Pafos Zoo: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Pikni Forest picnic site: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Pegeia: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Baths of Adonis: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Koili: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Tsada: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Minthis: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Moro Nero: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Ezousa Picnic Site: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Dhekeleia: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Episkopi Pafou: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Agia Varvara: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Acheleia: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Pafos Airport: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Ormideia: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Panagia Evaggelistria Picnic Site: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Xylofagou S: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Agia Thekla: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Agia Napa S: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Limnara Beach: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Cape Gkreko: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Tekke picnic area: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Agioi Anargiroi Picnic Area: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Konnos Beach/Protaras: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Agioi Saranta Cave: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Agia Napa N: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Agios Antonios picnic area: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Sotira: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Liopetri: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Xylofagou N: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Church of St George of Agkonas: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Ormideia: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Hala Sultan Tekke: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Dasaki Axnas: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Xylotymbou: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Kingsfield Airfield: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Pyla N: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Aspromoutti Forest: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Monastery St George Mavrovouniou: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Ekdormikos Xoros Troullon: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Troulloi: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Iera Moni Panagias Rodon to Amaranton: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Iera Moni Metamorfoseos tou Sotiros Xristou Excursion: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Larnaka: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Avdellero: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Archangel Michael rest area: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Kosi: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Kalo Chorio Larnakas: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Klavdia: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Panagia Stazousa: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Pyrga: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Holy Monastery Agia Varvara: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Stavrovouni Monastery: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Kornos picnic site: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Rizoelia Park: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Kornos: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Delikipos: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Lithrodontas: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Prophet Ilias Monastery: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Kionia Picnic Area: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Machairas Monastery: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Lazanias: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Fikardou/Gourri: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Kalo Xorio Orinis picnic site: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Kalo Chorio Orinis: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Panagia Aimatousa: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Agios Epifanios: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Gefyri tis Panagias picnic site: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Stavros Agiasmati Church: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Lagoudera picnic site: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Monastery Panagia tou Araka: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Saranti: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Spilia: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Adventure Mountain Park: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Kiperounta outskirts: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Platania/Karvounas: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Kellia: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Troodos: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Persephoni trail viewpoint Excursion: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Pano Platres: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Trooditissa Monastery: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Kampoi tou Kalogyrou: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Agios Georgios Kapourallis: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Treis Elies: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Kaminaria: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Spring: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Komijii picnic area: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Oroklini Picnic Site: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Milikouri: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Kykkos Monastery: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Cedar Valley: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Tripylos Fire Look out: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Stavros tis Psokas: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Junction Spring: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Evagoras Pallikarides Monument: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Melandra: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Lysos: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Monastery of Virgin Mary Xrisolakourna: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Oroklini: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Steni: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Agios Isidorous: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Goudi: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Chrysochous: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Chrysochous Fountain: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Terra: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Kritou Terra: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Drouseia/Ineia: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Chruch of St. Luke: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Drousia Picnic Area: Confirm the stage connection."
+                }
+              ]
+            }
+          },
+          "updatedAt": {
+            "timestampValue": "2026-10-25T13:47:58.636Z"
+          },
+          "totalDistanceKm": {
+            "doubleValue": 601.809300284599
+          },
+          "warnings": {
+            "arrayValue": {}
+          },
+          "sourceHash": {
+            "stringValue": "ac6f94d9be27e4518ff1fec5167c6ebf69cdea44338f58d17739b339b68e01e3"
+          },
+          "elevationSource": {
+            "stringValue": ""
+          },
+          "contextHash": {
+            "stringValue": "dcc0e822db96c2ab96f9c8bc747990b315d28a3f34ce43d74ece5ce1e9023db7"
+          },
+          "createdAt": {
+            "timestampValue": "2026-10-25T13:47:58.636Z"
+          },
+          "state": {
+            "stringValue": "draft"
+          },
+          "contributors": {
+            "arrayValue": {
+              "values": [
+                {
+                  "stringValue": "1CEYnVwfpidg5rfEqyJbx6eAgIJ3"
+                }
+              ]
+            }
+          },
+          "trailId": {
+            "stringValue": "cyprus-e4"
+          },
+          "baseReleaseId": {
+            "nullValue": null
+          },
+          "pointCount": {
+            "integerValue": "23232"
+          }
+        },
+        "createTime": "2026-10-25T13:47:58.687898Z",
+        "updateTime": "2026-10-25T13:47:58.687898Z"
+      },
+      {
+        "name": "projects/eurotrex/databases/(default)/documents/eraWorkspaces/cyprus-e4/revisions/LwIgOl2npROYlOqqyMTO",
+        "fields": {
+          "sections": {
+            "arrayValue": {
+              "values": [
+                {
+                  "mapValue": {
+                    "fields": {
+                      "id": {
+                        "stringValue": "route"
+                      },
+                      "name": {
+                        "stringValue": "Cyprus E4"
+                      },
+                      "source": {
+                        "stringValue": "Cyprus E4 — Waymarked Trails · cyprus-e4-upload-test.gpx · Mapbox walking"
+                      },
+                      "attribution": {
+                        "stringValue": "OpenStreetMap contributors · https://www.openstreetmap.org/copyright · Mapbox / © OpenStreetMap contributors"
+                      },
+                      "sourceType": {
+                        "stringValue": "member_organisation"
+                      },
+                      "sourceUrl": {
+                        "stringValue": ""
+                      },
+                      "originalFilename": {
+                        "stringValue": ""
+                      },
+                      "originalHash": {
+                        "stringValue": ""
+                      },
+                      "hash": {
+                        "stringValue": "ca86f2b32d07d5de76daa7b53c8ff8e1c6e57fdb99547711c5e9d0f8c4f985ed"
+                      },
+                      "pointCount": {
+                        "integerValue": "23383"
+                      },
+                      "totalDistanceKm": {
+                        "doubleValue": 562.2648710960295
+                      },
+                      "errors": {
+                        "arrayValue": {}
+                      },
+                      "warnings": {
+                        "arrayValue": {}
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "originalPath": {
+            "stringValue": "era-private/cyprus-e4/4VE2QTQ3BUDxwVmBXfcz/original.geojson"
+          },
+          "preparedRouteHash": {
+            "nullValue": null
+          },
+          "sectionVerifications": {
+            "mapValue": {
+              "fields": {
+                "route": {
+                  "mapValue": {
+                    "fields": {
+                      "criteriaVersion": {
+                        "stringValue": "era-e-path-article7-2024-09"
+                      },
+                      "authorityHash": {
+                        "stringValue": "a757fe3bd540e268e2ef82aee7c2eb23fb51fc6c28581db684ff008c325f9f31"
+                      },
+                      "organisationId": {
+                        "stringValue": "97ac6fdb-f225-4622-9bde-a2e258e382e6"
+                      },
+                      "verifiedBy": {
+                        "stringValue": "1CEYnVwfpidg5rfEqyJbx6eAgIJ3"
+                      },
+                      "revisionId": {
+                        "stringValue": "LwIgOl2npROYlOqqyMTO"
+                      },
+                      "status": {
+                        "stringValue": "verified"
+                      },
+                      "country": {
+                        "stringValue": "Cyprus"
+                      },
+                      "organisationName": {
+                        "stringValue": "EuroTrex Administration"
+                      },
+                      "criteria": {
+                        "mapValue": {
+                          "fields": {
+                            "marking": {
+                              "booleanValue": true
+                            },
+                            "public_transport": {
+                              "booleanValue": true
+                            },
+                            "identity": {
+                              "booleanValue": true
+                            },
+                            "maintenance": {
+                              "booleanValue": true
+                            },
+                            "authority_acceptance": {
+                              "booleanValue": true
+                            },
+                            "recreational_value": {
+                              "booleanValue": true
+                            },
+                            "sustainability": {
+                              "booleanValue": true
+                            },
+                            "mapped_description": {
+                              "booleanValue": true
+                            }
+                          }
+                        }
+                      },
+                      "verifiedAt": {
+                        "timestampValue": "2026-11-15T10:57:28.416Z"
+                      },
+                      "scope": {
+                        "stringValue": "Cyprus E4"
+                      },
+                      "payloadHash": {
+                        "stringValue": "f82029698d7d60cac664825d8840ea1223e847066f9ecdc34cb33fe94fb1f94a"
+                      },
+                      "verifierName": {
+                        "stringValue": "Andreas Michaelides — EuroTrex test admin"
+                      },
+                      "sectionHash": {
+                        "stringValue": "ca86f2b32d07d5de76daa7b53c8ff8e1c6e57fdb99547711c5e9d0f8c4f985ed"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "elevationSource": {
+            "stringValue": ""
+          },
+          "errors": {
+            "arrayValue": {}
+          },
+          "verification": {
+            "mapValue": {
+              "fields": {
+                "criteria": {
+                  "mapValue": {
+                    "fields": {
+                      "maintenance": {
+                        "booleanValue": true
+                      },
+                      "public_transport": {
+                        "booleanValue": true
+                      },
+                      "authority_acceptance": {
+                        "booleanValue": true
+                      },
+                      "sustainability": {
+                        "booleanValue": true
+                      },
+                      "marking": {
+                        "booleanValue": true
+                      },
+                      "recreational_value": {
+                        "booleanValue": true
+                      },
+                      "mapped_description": {
+                        "booleanValue": true
+                      },
+                      "identity": {
+                        "booleanValue": true
+                      }
+                    }
+                  }
+                },
+                "revisionId": {
+                  "stringValue": "LwIgOl2npROYlOqqyMTO"
+                },
+                "verifiedBy": {
+                  "stringValue": "1CEYnVwfpidg5rfEqyJbx6eAgIJ3"
+                },
+                "country": {
+                  "stringValue": "Cyprus"
+                },
+                "authorityHash": {
+                  "stringValue": "a757fe3bd540e268e2ef82aee7c2eb23fb51fc6c28581db684ff008c325f9f31"
+                },
+                "organisationName": {
+                  "stringValue": "EuroTrex Administration"
+                },
+                "scope": {
+                  "stringValue": "Cyprus E4"
+                },
+                "criteriaVersion": {
+                  "stringValue": "era-e-path-article7-2024-09"
+                },
+                "routeHash": {
+                  "stringValue": "f82029698d7d60cac664825d8840ea1223e847066f9ecdc34cb33fe94fb1f94a"
+                },
+                "organisationId": {
+                  "stringValue": "97ac6fdb-f225-4622-9bde-a2e258e382e6"
+                },
+                "verifierName": {
+                  "stringValue": "Andreas Michaelides — EuroTrex test admin"
+                },
+                "verifiedAt": {
+                  "timestampValue": "2026-11-15T10:57:28.416Z"
+                },
+                "status": {
+                  "stringValue": "verified"
+                },
+                "payloadHash": {
+                  "stringValue": "f82029698d7d60cac664825d8840ea1223e847066f9ecdc34cb33fe94fb1f94a"
+                }
+              }
+            }
+          },
+          "payloadHash": {
+            "stringValue": "5819967d29cf8af50bc3410b5a4649c405f404c17d5f63efa41f1265f6ea8f45"
+          },
+          "routeHash": {
+            "stringValue": "f82029698d7d60cac664825d8840ea1223e847066f9ecdc34cb33fe94fb1f94a"
+          },
+          "totalDistanceKm": {
+            "doubleValue": 562.2648710960295
+          },
+          "sourceHash": {
+            "stringValue": "d2264c1f480667bf1d2bc53bc029fa7b99c485aeec785483bb4405746a1b364e"
+          },
+          "originalObjects": {
+            "arrayValue": {}
+          },
+          "state": {
+            "stringValue": "approved"
+          },
+          "baseReleaseId": {
+            "nullValue": null
+          },
+          "sourceType": {
+            "stringValue": "member_organisation"
+          },
+          "contextHash": {
+            "stringValue": "dcc0e822db96c2ab96f9c8bc747990b315d28a3f34ce43d74ece5ce1e9023db7"
+          },
+          "updatedAt": {
+            "timestampValue": "2026-11-15T10:57:28.416Z"
+          },
+          "createdAt": {
+            "timestampValue": "2026-11-15T10:57:16.079Z"
+          },
+          "warnings": {
+            "arrayValue": {}
+          },
+          "source": {
+            "stringValue": "Cyprus E4 — Waymarked Trails · cyprus-e4-upload-test.gpx · Mapbox walking"
+          },
+          "approveBy": {
+            "stringValue": "1CEYnVwfpidg5rfEqyJbx6eAgIJ3"
+          },
+          "trailId": {
+            "stringValue": "cyprus-e4"
+          },
+          "payloadPath": {
+            "stringValue": "era-private/cyprus-e4/LwIgOl2npROYlOqqyMTO/payload.json"
+          },
+          "attribution": {
+            "stringValue": "OpenStreetMap contributors · https://www.openstreetmap.org/copyright · Mapbox / © OpenStreetMap contributors"
+          },
+          "note": {
+            "stringValue": ""
+          },
+          "contributors": {
+            "arrayValue": {
+              "values": [
+                {
+                  "stringValue": "1CEYnVwfpidg5rfEqyJbx6eAgIJ3"
+                }
+              ]
+            }
+          },
+          "createdBy": {
+            "stringValue": "1CEYnVwfpidg5rfEqyJbx6eAgIJ3"
+          },
+          "approveAt": {
+            "timestampValue": "2026-11-15T10:57:28.416Z"
+          },
+          "preparedBy": {
+            "nullValue": null
+          },
+          "organisationId": {
+            "stringValue": "97ac6fdb-f225-4622-9bde-a2e258e382e6"
+          },
+          "sectionSchema": {
+            "integerValue": "1"
+          },
+          "sourceUrl": {
+            "stringValue": ""
+          },
+          "pointCount": {
+            "integerValue": "23383"
+          }
+        },
+        "createTime": "2026-11-15T10:57:16.101321Z",
+        "updateTime": "2026-11-15T10:57:28.444717Z"
+      },
+      {
+        "name": "projects/eurotrex/databases/(default)/documents/eraWorkspaces/cyprus-e4/revisions/PVESiIu7X4CvZ0RPByAs",
+        "fields": {
+          "payloadPath": {
+            "stringValue": "era-private/cyprus-e4/PVESiIu7X4CvZ0RPByAs/payload.json"
+          },
+          "attribution": {
+            "stringValue": ""
+          },
+          "errors": {
+            "arrayValue": {
+              "values": [
+                {
+                  "stringValue": "Remove consecutive duplicate points."
+                },
+                {
+                  "stringValue": "A main-route leg exceeds 5 km. Add the missing geometry."
+                },
+                {
+                  "stringValue": "Main-route elevation is missing. Supply elevation-enriched GeoJSON."
+                },
+                {
+                  "stringValue": "Record the route source and attribution."
+                },
+                {
+                  "stringValue": "Review affected excursions and detours."
+                },
+                {
+                  "stringValue": "Larnaka Airport: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Pyla S: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Smigies Picnic site: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Moutti tis Sotiras Excursion: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Aphrodites and Adonis Oak: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Kefalovrisia Spring: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Baths of Aphrodite: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Fontana Amorosa: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Akamas Water Fountain: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Lara Beach: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Avakas Gorge: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Agia Matrona I Rossida: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "CTO Beach: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Agios Georgios Pegeias: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Pafos Zoo: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Pikni Forest picnic site: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Pegeia: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Baths of Adonis: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Koili: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Tsada: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Minthis: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Moro Nero: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Ezousa Picnic Site: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Dhekeleia: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Episkopi Pafou: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Agia Varvara: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Acheleia: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Pafos Airport: Choose the route point at this crossing. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Ormideia: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Panagia Evaggelistria Picnic Site: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Xylofagou S: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Agia Thekla: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Agia Napa S: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Limnara Beach: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Cape Gkreko: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Tekke picnic area: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Agioi Anargiroi Picnic Area: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Konnos Beach/Protaras: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Agioi Saranta Cave: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Agia Napa N: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Agios Antonios picnic area: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Sotira: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Liopetri: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Xylofagou N: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Church of St George of Agkonas: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Ormideia: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Hala Sultan Tekke: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Dasaki Axnas: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Xylotymbou: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Kingsfield Airfield: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Pyla N: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Aspromoutti Forest: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Monastery St George Mavrovouniou: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Ekdormikos Xoros Troullon: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Troulloi: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Iera Moni Panagias Rodon to Amaranton: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Iera Moni Metamorfoseos tou Sotiros Xristou Excursion: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Larnaka: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Avdellero: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Archangel Michael rest area: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Kosi: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Kalo Chorio Larnakas: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Klavdia: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Panagia Stazousa: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Pyrga: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Holy Monastery Agia Varvara: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Stavrovouni Monastery: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Kornos picnic site: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Rizoelia Park: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Kornos: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Delikipos: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Lithrodontas: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Prophet Ilias Monastery: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Kionia Picnic Area: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Machairas Monastery: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Lazanias: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Fikardou/Gourri: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Kalo Xorio Orinis picnic site: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Kalo Chorio Orinis: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Panagia Aimatousa: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Agios Epifanios: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Gefyri tis Panagias picnic site: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Stavros Agiasmati Church: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Lagoudera picnic site: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Monastery Panagia tou Araka: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Saranti: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Spilia: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Adventure Mountain Park: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Kiperounta outskirts: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Platania/Karvounas: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Kellia: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Troodos: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Persephoni trail viewpoint Excursion: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Pano Platres: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Trooditissa Monastery: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Kampoi tou Kalogyrou: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Agios Georgios Kapourallis: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Treis Elies: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Kaminaria: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Spring: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Komijii picnic area: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Oroklini Picnic Site: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Milikouri: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Kykkos Monastery: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Cedar Valley: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Tripylos Fire Look out: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Stavros tis Psokas: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Junction Spring: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Evagoras Pallikarides Monument: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Melandra: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Lysos: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Monastery of Virgin Mary Xrisolakourna: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Oroklini: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Steni: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Agios Isidorous: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Goudi: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Chrysochous: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Chrysochous Fountain: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Terra: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Kritou Terra: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Drouseia/Ineia: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Chruch of St. Luke: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Drousia Picnic Area: Confirm the stage connection."
+                }
+              ]
+            }
+          },
+          "state": {
+            "stringValue": "draft"
+          },
+          "warnings": {
+            "arrayValue": {}
+          },
+          "elevationSource": {
+            "stringValue": "Current trail data"
+          },
+          "payloadHash": {
+            "stringValue": "0316f0906298fa572506d896e01fd09115a152fe79e0e12a26a3a3db31942817"
+          },
+          "baseReleaseId": {
+            "nullValue": null
+          },
+          "sourceHash": {
+            "stringValue": "ac6f94d9be27e4518ff1fec5167c6ebf69cdea44338f58d17739b339b68e01e3"
+          },
+          "originalPath": {
+            "stringValue": "era-private/cyprus-e4/B5DCtwGCd8s7XuzQvooc/original.geojson"
+          },
+          "trailId": {
+            "stringValue": "cyprus-e4"
+          },
+          "pointCount": {
+            "integerValue": "23108"
+          },
+          "source": {
+            "stringValue": "Current trail: Cyprus E4"
+          },
+          "createdAt": {
+            "timestampValue": "2026-10-28T12:38:25.114Z"
+          },
+          "organisationId": {
+            "stringValue": "97ac6fdb-f225-4622-9bde-a2e258e382e6"
+          },
+          "contributors": {
+            "arrayValue": {
+              "values": [
+                {
+                  "stringValue": "1CEYnVwfpidg5rfEqyJbx6eAgIJ3"
+                }
+              ]
+            }
+          },
+          "updatedAt": {
+            "timestampValue": "2026-10-28T12:38:25.114Z"
+          },
+          "contextHash": {
+            "stringValue": "dcc0e822db96c2ab96f9c8bc747990b315d28a3f34ce43d74ece5ce1e9023db7"
+          },
+          "totalDistanceKm": {
+            "doubleValue": 578.5627717950637
+          },
+          "createdBy": {
+            "stringValue": "1CEYnVwfpidg5rfEqyJbx6eAgIJ3"
+          }
+        },
+        "createTime": "2026-10-28T12:38:25.157807Z",
+        "updateTime": "2026-10-28T12:38:25.157807Z"
+      },
+      {
+        "name": "projects/eurotrex/databases/(default)/documents/eraWorkspaces/cyprus-e4/revisions/a468HOEEYtmWxS46YVA3",
+        "fields": {
+          "pointCount": {
+            "integerValue": "23234"
+          },
+          "payloadHash": {
+            "stringValue": "06447459241c9011df8a420117fb5dec907f6fb01330b287581943cc9cef7d1c"
+          },
+          "preparedBy": {
+            "nullValue": null
+          },
+          "elevationSource": {
+            "stringValue": ""
+          },
+          "source": {
+            "stringValue": "Cyprus E4 — Waymarked Trails · cyprus-e4-upload-test.gpx"
+          },
+          "updatedAt": {
+            "timestampValue": "2026-11-15T10:04:31.879Z"
+          },
+          "originalObjects": {
+            "arrayValue": {}
+          },
+          "verification": {
+            "nullValue": null
+          },
+          "contextHash": {
+            "stringValue": "dcc0e822db96c2ab96f9c8bc747990b315d28a3f34ce43d74ece5ce1e9023db7"
+          },
+          "baseReleaseId": {
+            "nullValue": null
+          },
+          "totalDistanceKm": {
+            "doubleValue": 557.9626084645713
+          },
+          "originalPath": {
+            "stringValue": "era-private/cyprus-e4/4VE2QTQ3BUDxwVmBXfcz/original.geojson"
+          },
+          "sectionVerifications": {
+            "mapValue": {}
+          },
+          "routeHash": {
+            "stringValue": "a093ee826f644ac6c533c8118d4d3127d7b3c174272bba8163ff6b7dcf4b3bfe"
+          },
+          "sections": {
+            "arrayValue": {
+              "values": [
+                {
+                  "mapValue": {
+                    "fields": {
+                      "id": {
+                        "stringValue": "route"
+                      },
+                      "name": {
+                        "stringValue": "Cyprus E4"
+                      },
+                      "source": {
+                        "stringValue": "Cyprus E4 — Waymarked Trails · cyprus-e4-upload-test.gpx"
+                      },
+                      "attribution": {
+                        "stringValue": "OpenStreetMap contributors · https://www.openstreetmap.org/copyright"
+                      },
+                      "sourceType": {
+                        "stringValue": "member_organisation"
+                      },
+                      "sourceUrl": {
+                        "stringValue": ""
+                      },
+                      "originalFilename": {
+                        "stringValue": ""
+                      },
+                      "originalHash": {
+                        "stringValue": ""
+                      },
+                      "hash": {
+                        "stringValue": "d11543964073e4a135c0fff8e44a5d2c8e0088cec8a3e70718ccec5c65a3f45a"
+                      },
+                      "pointCount": {
+                        "integerValue": "23234"
+                      },
+                      "totalDistanceKm": {
+                        "doubleValue": 557.9626084645713
+                      },
+                      "errors": {
+                        "arrayValue": {}
+                      },
+                      "warnings": {
+                        "arrayValue": {}
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "attribution": {
+            "stringValue": "OpenStreetMap contributors · https://www.openstreetmap.org/copyright"
+          },
+          "payloadPath": {
+            "stringValue": "era-private/cyprus-e4/a468HOEEYtmWxS46YVA3/payload.json"
+          },
+          "organisationId": {
+            "stringValue": "97ac6fdb-f225-4622-9bde-a2e258e382e6"
+          },
+          "sourceType": {
+            "stringValue": "member_organisation"
+          },
+          "errors": {
+            "arrayValue": {}
+          },
+          "trailId": {
+            "stringValue": "cyprus-e4"
+          },
+          "createdAt": {
+            "timestampValue": "2026-11-15T10:04:31.879Z"
+          },
+          "contributors": {
+            "arrayValue": {
+              "values": [
+                {
+                  "stringValue": "1CEYnVwfpidg5rfEqyJbx6eAgIJ3"
+                }
+              ]
+            }
+          },
+          "sourceHash": {
+            "stringValue": "d2264c1f480667bf1d2bc53bc029fa7b99c485aeec785483bb4405746a1b364e"
+          },
+          "sourceUrl": {
+            "stringValue": ""
+          },
+          "preparedRouteHash": {
+            "nullValue": null
+          },
+          "sectionSchema": {
+            "integerValue": "1"
+          },
+          "warnings": {
+            "arrayValue": {}
+          },
+          "createdBy": {
+            "stringValue": "1CEYnVwfpidg5rfEqyJbx6eAgIJ3"
+          },
+          "state": {
+            "stringValue": "draft"
+          }
+        },
+        "createTime": "2026-11-15T10:04:31.908361Z",
+        "updateTime": "2026-11-15T10:04:31.908361Z"
+      },
+      {
+        "name": "projects/eurotrex/databases/(default)/documents/eraWorkspaces/cyprus-e4/revisions/gI2XLBTran6W63DKzgfw",
+        "fields": {
+          "contextHash": {
+            "stringValue": "dcc0e822db96c2ab96f9c8bc747990b315d28a3f34ce43d74ece5ce1e9023db7"
+          },
+          "pointCount": {
+            "integerValue": "27721"
+          },
+          "baseReleaseId": {
+            "nullValue": null
+          },
+          "createdAt": {
+            "timestampValue": "2026-11-04T19:29:19.199Z"
+          },
+          "organisationId": {
+            "stringValue": "97ac6fdb-f225-4622-9bde-a2e258e382e6"
+          },
+          "preparedBy": {
+            "nullValue": null
+          },
+          "elevationSource": {
+            "stringValue": "Current trail data"
+          },
+          "errors": {
+            "arrayValue": {
+              "values": [
+                {
+                  "stringValue": "Main section: Record the source type, source and attribution."
+                },
+                {
+                  "stringValue": "Main section: Remove consecutive duplicate points."
+                }
+              ]
+            }
+          },
+          "payloadHash": {
+            "stringValue": "8bfa9b35fe2138e427e4de7d82a94e2d6e9432fbaa082a04dd18a12cb0b3c3ae"
+          },
+          "originalObjects": {
+            "arrayValue": {}
+          },
+          "contributors": {
+            "arrayValue": {
+              "values": [
+                {
+                  "stringValue": "1CEYnVwfpidg5rfEqyJbx6eAgIJ3"
+                }
+              ]
+            }
+          },
+          "preparedRouteHash": {
+            "nullValue": null
+          },
+          "totalDistanceKm": {
+            "doubleValue": 679.976978961915
+          },
+          "sourceUrl": {
+            "stringValue": ""
+          },
+          "sections": {
+            "arrayValue": {
+              "values": [
+                {
+                  "mapValue": {
+                    "fields": {
+                      "id": {
+                        "stringValue": "existing-route"
+                      },
+                      "name": {
+                        "stringValue": "Main section"
+                      },
+                      "source": {
+                        "stringValue": "Current trail: Cyprus E4"
+                      },
+                      "attribution": {
+                        "stringValue": ""
+                      },
+                      "sourceType": {
+                        "stringValue": "unknown"
+                      },
+                      "sourceUrl": {
+                        "stringValue": ""
+                      },
+                      "originalFilename": {
+                        "stringValue": ""
+                      },
+                      "originalHash": {
+                        "stringValue": ""
+                      },
+                      "hash": {
+                        "stringValue": "b3842e622ddbe4e78306924ae56d9cef550e35b5fd9a1907fe3124ba294530c5"
+                      },
+                      "pointCount": {
+                        "integerValue": "27721"
+                      },
+                      "totalDistanceKm": {
+                        "doubleValue": 679.976978961915
+                      },
+                      "errors": {
+                        "arrayValue": {
+                          "values": [
+                            {
+                              "stringValue": "Record the source type, source and attribution."
+                            },
+                            {
+                              "stringValue": "Remove consecutive duplicate points."
+                            }
+                          ]
+                        }
+                      },
+                      "warnings": {
+                        "arrayValue": {}
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "trailId": {
+            "stringValue": "cyprus-e4"
+          },
+          "createdBy": {
+            "stringValue": "1CEYnVwfpidg5rfEqyJbx6eAgIJ3"
+          },
+          "originalPath": {
+            "stringValue": "era-private/cyprus-e4/uJL1cVtNaW5WuToONQ6h/original.geojson"
+          },
+          "sourceType": {
+            "stringValue": "community"
+          },
+          "sectionSchema": {
+            "integerValue": "1"
+          },
+          "source": {
+            "stringValue": "Current trail: Cyprus E4"
+          },
+          "sourceHash": {
+            "stringValue": "d2264c1f480667bf1d2bc53bc029fa7b99c485aeec785483bb4405746a1b364e"
+          },
+          "state": {
+            "stringValue": "draft"
+          },
+          "verification": {
+            "nullValue": null
+          },
+          "updatedAt": {
+            "timestampValue": "2026-11-04T19:29:19.199Z"
+          },
+          "attribution": {
+            "stringValue": ""
+          },
+          "payloadPath": {
+            "stringValue": "era-private/cyprus-e4/gI2XLBTran6W63DKzgfw/payload.json"
+          },
+          "sectionVerifications": {
+            "mapValue": {}
+          },
+          "warnings": {
+            "arrayValue": {}
+          },
+          "routeHash": {
+            "stringValue": "976a92fd207415eca1df497169658286cd544264e1fd1791ac905ffd88e01de1"
+          }
+        },
+        "createTime": "2026-11-04T19:29:19.230191Z",
+        "updateTime": "2026-11-04T19:29:19.230191Z"
+      },
+      {
+        "name": "projects/eurotrex/databases/(default)/documents/eraWorkspaces/cyprus-e4/revisions/tQIfKVgAN7FpgKOcPo1O",
+        "fields": {
+          "verification": {
+            "nullValue": null
+          },
+          "sourceHash": {
+            "stringValue": "d2264c1f480667bf1d2bc53bc029fa7b99c485aeec785483bb4405746a1b364e"
+          },
+          "routeHash": {
+            "stringValue": "cd9b217a18e1042f0cba364954055a76bf946c54c0c8016e43d6d11c396eaa81"
+          },
+          "contextHash": {
+            "stringValue": "dcc0e822db96c2ab96f9c8bc747990b315d28a3f34ce43d74ece5ce1e9023db7"
+          },
+          "baseReleaseId": {
+            "nullValue": null
+          },
+          "sourceType": {
+            "stringValue": "community"
+          },
+          "updatedAt": {
+            "timestampValue": "2026-11-06T20:19:37.494Z"
+          },
+          "originalPath": {
+            "stringValue": "era-private/cyprus-e4/uJL1cVtNaW5WuToONQ6h/original.geojson"
+          },
+          "payloadHash": {
+            "stringValue": "85bf2de74f99f7515e754e7260f174963e1d1bc811af98180882ceebb2dad566"
+          },
+          "organisationId": {
+            "stringValue": "97ac6fdb-f225-4622-9bde-a2e258e382e6"
+          },
+          "sections": {
+            "arrayValue": {
+              "values": [
+                {
+                  "mapValue": {
+                    "fields": {
+                      "id": {
+                        "stringValue": "existing-route"
+                      },
+                      "name": {
+                        "stringValue": "Main section"
+                      },
+                      "source": {
+                        "stringValue": "Current trail: Cyprus E4"
+                      },
+                      "attribution": {
+                        "stringValue": ""
+                      },
+                      "sourceType": {
+                        "stringValue": "unknown"
+                      },
+                      "sourceUrl": {
+                        "stringValue": ""
+                      },
+                      "originalFilename": {
+                        "stringValue": ""
+                      },
+                      "originalHash": {
+                        "stringValue": ""
+                      },
+                      "hash": {
+                        "stringValue": "80662389af5a9c36bf206360688e036471de224065dafdb1be1ca16580ba617a"
+                      },
+                      "pointCount": {
+                        "integerValue": "23107"
+                      },
+                      "totalDistanceKm": {
+                        "doubleValue": 558.0911710299175
+                      },
+                      "errors": {
+                        "arrayValue": {
+                          "values": [
+                            {
+                              "stringValue": "Record the source type, source and attribution."
+                            },
+                            {
+                              "stringValue": "Remove consecutive duplicate points."
+                            }
+                          ]
+                        }
+                      },
+                      "warnings": {
+                        "arrayValue": {}
+                      }
+                    }
+                  }
+                },
+                {
+                  "mapValue": {
+                    "fields": {
+                      "id": {
+                        "stringValue": "6e71939d-ae67-40f3-9269-0356ee75fe71"
+                      },
+                      "name": {
+                        "stringValue": "valid-track"
+                      },
+                      "source": {
+                        "stringValue": "Two-section QA route · valid-track.gpx"
+                      },
+                      "attribution": {
+                        "stringValue": "EuroTrex QA · Test data"
+                      },
+                      "sourceType": {
+                        "stringValue": "unknown"
+                      },
+                      "sourceUrl": {
+                        "stringValue": ""
+                      },
+                      "originalFilename": {
+                        "stringValue": "valid-track.gpx"
+                      },
+                      "originalHash": {
+                        "stringValue": "7dd1f39f8e747da94e472e452f97a0cbf8f5a57aa7c4e2efc87aca9b768c12f1"
+                      },
+                      "hash": {
+                        "stringValue": "0c00c622ed96f4ee67f7caca551f73f13b4eed75afee4411f44c3406fac0d15e"
+                      },
+                      "pointCount": {
+                        "integerValue": "5"
+                      },
+                      "totalDistanceKm": {
+                        "doubleValue": 2.7764402613091264
+                      },
+                      "errors": {
+                        "arrayValue": {
+                          "values": [
+                            {
+                              "stringValue": "Record the source type, source and attribution."
+                            }
+                          ]
+                        }
+                      },
+                      "warnings": {
+                        "arrayValue": {}
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "source": {
+            "stringValue": "Current trail: Cyprus E4 · Two-section QA route · valid-track.gpx"
+          },
+          "preparedRouteHash": {
+            "nullValue": null
+          },
+          "elevationSource": {
+            "stringValue": "Current trail data"
+          },
+          "createdBy": {
+            "stringValue": "1CEYnVwfpidg5rfEqyJbx6eAgIJ3"
+          },
+          "preparedBy": {
+            "nullValue": null
+          },
+          "state": {
+            "stringValue": "draft"
+          },
+          "sectionVerifications": {
+            "mapValue": {}
+          },
+          "sectionSchema": {
+            "integerValue": "1"
+          },
+          "sourceUrl": {
+            "stringValue": ""
+          },
+          "pointCount": {
+            "integerValue": "23112"
+          },
+          "errors": {
+            "arrayValue": {
+              "values": [
+                {
+                  "stringValue": "Main section: Record the source type, source and attribution."
+                },
+                {
+                  "stringValue": "Main section: Remove consecutive duplicate points."
+                },
+                {
+                  "stringValue": "valid-track: Record the source type, source and attribution."
+                }
+              ]
+            }
+          },
+          "warnings": {
+            "arrayValue": {}
+          },
+          "payloadPath": {
+            "stringValue": "era-private/cyprus-e4/tQIfKVgAN7FpgKOcPo1O/payload.json"
+          },
+          "attribution": {
+            "stringValue": "EuroTrex QA · Test data"
+          },
+          "createdAt": {
+            "timestampValue": "2026-11-06T20:19:37.494Z"
+          },
+          "trailId": {
+            "stringValue": "cyprus-e4"
+          },
+          "totalDistanceKm": {
+            "doubleValue": 560.8676112912267
+          },
+          "originalObjects": {
+            "arrayValue": {
+              "values": [
+                {
+                  "mapValue": {
+                    "fields": {
+                      "name": {
+                        "stringValue": "valid-track.gpx"
+                      },
+                      "path": {
+                        "stringValue": "era-private/cyprus-e4/tQIfKVgAN7FpgKOcPo1O/original-0"
+                      },
+                      "hash": {
+                        "stringValue": "7dd1f39f8e747da94e472e452f97a0cbf8f5a57aa7c4e2efc87aca9b768c12f1"
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "contributors": {
+            "arrayValue": {
+              "values": [
+                {
+                  "stringValue": "1CEYnVwfpidg5rfEqyJbx6eAgIJ3"
+                }
+              ]
+            }
+          }
+        },
+        "createTime": "2026-11-06T20:19:37.521275Z",
+        "updateTime": "2026-11-06T20:19:37.521275Z"
+      },
+      {
+        "name": "projects/eurotrex/databases/(default)/documents/eraWorkspaces/cyprus-e4/revisions/uJL1cVtNaW5WuToONQ6h",
+        "fields": {
+          "source": {
+            "stringValue": "Cyprus E4 — Waymarked Trails · cyprus-e4-upload-test.gpx"
+          },
+          "contributors": {
+            "arrayValue": {
+              "values": [
+                {
+                  "stringValue": "1CEYnVwfpidg5rfEqyJbx6eAgIJ3"
+                }
+              ]
+            }
+          },
+          "createdAt": {
+            "timestampValue": "2026-10-28T12:55:35.167Z"
+          },
+          "baseReleaseId": {
+            "nullValue": null
+          },
+          "trailId": {
+            "stringValue": "cyprus-e4"
+          },
+          "elevationSource": {
+            "stringValue": ""
+          },
+          "errors": {
+            "arrayValue": {
+              "values": [
+                {
+                  "stringValue": "Gap before segment 4. Join or reclassify it explicitly."
+                },
+                {
+                  "stringValue": "Gap before segment 5. Join or reclassify it explicitly."
+                },
+                {
+                  "stringValue": "A main-route leg exceeds 5 km. Add the missing geometry."
+                },
+                {
+                  "stringValue": "Main-route elevation is missing. Supply elevation-enriched GeoJSON."
+                },
+                {
+                  "stringValue": "Record the elevation source."
+                },
+                {
+                  "stringValue": "Review affected excursions and detours."
+                },
+                {
+                  "stringValue": "Larnaka Airport: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Pyla S: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Smigies Picnic site: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Moutti tis Sotiras Excursion: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Aphrodites and Adonis Oak: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Kefalovrisia Spring: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Baths of Aphrodite: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Fontana Amorosa: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Akamas Water Fountain: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Lara Beach: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Avakas Gorge: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Agia Matrona I Rossida: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "CTO Beach: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Agios Georgios Pegeias: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Pafos Zoo: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Pikni Forest picnic site: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Pegeia: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Baths of Adonis: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Koili: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Tsada: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Minthis: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Moro Nero: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Ezousa Picnic Site: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Dhekeleia: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Episkopi Pafou: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Agia Varvara: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Acheleia: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Pafos Airport: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Ormideia: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Panagia Evaggelistria Picnic Site: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Xylofagou S: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Agia Thekla: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Agia Napa S: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Limnara Beach: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Cape Gkreko: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Tekke picnic area: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Agioi Anargiroi Picnic Area: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Konnos Beach/Protaras: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Agioi Saranta Cave: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Agia Napa N: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Agios Antonios picnic area: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Sotira: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Liopetri: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Xylofagou N: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Church of St George of Agkonas: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Ormideia: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Hala Sultan Tekke: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Dasaki Axnas: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Xylotymbou: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Kingsfield Airfield: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Pyla N: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Aspromoutti Forest: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Monastery St George Mavrovouniou: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Ekdormikos Xoros Troullon: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Troulloi: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Iera Moni Panagias Rodon to Amaranton: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Iera Moni Metamorfoseos tou Sotiros Xristou Excursion: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Larnaka: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Avdellero: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Archangel Michael rest area: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Kosi: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Kalo Chorio Larnakas: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Klavdia: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Panagia Stazousa: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Pyrga: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Holy Monastery Agia Varvara: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Stavrovouni Monastery: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Kornos picnic site: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Rizoelia Park: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Kornos: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Delikipos: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Lithrodontas: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Prophet Ilias Monastery: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Kionia Picnic Area: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Machairas Monastery: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Lazanias: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Fikardou/Gourri: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Kalo Xorio Orinis picnic site: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Kalo Chorio Orinis: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Panagia Aimatousa: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Agios Epifanios: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Gefyri tis Panagias picnic site: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Stavros Agiasmati Church: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Lagoudera picnic site: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Monastery Panagia tou Araka: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Saranti: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Spilia: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Adventure Mountain Park: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Kiperounta outskirts: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Platania/Karvounas: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Kellia: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Troodos: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Persephoni trail viewpoint Excursion: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Pano Platres: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Trooditissa Monastery: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Kampoi tou Kalogyrou: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Agios Georgios Kapourallis: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Treis Elies: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Kaminaria: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Spring: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Komijii picnic area: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Oroklini Picnic Site: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Milikouri: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Kykkos Monastery: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Cedar Valley: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Tripylos Fire Look out: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Stavros tis Psokas: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Junction Spring: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Evagoras Pallikarides Monument: Place the stage pin. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Melandra: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Lysos: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Monastery of Virgin Mary Xrisolakourna: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Oroklini: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Steni: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Agios Isidorous: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Goudi: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Chrysochous: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Chrysochous Fountain: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Terra: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Kritou Terra: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Drouseia/Ineia: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Chruch of St. Luke: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Drousia Picnic Area: Confirm the stage connection."
+                }
+              ]
+            }
+          },
+          "contextHash": {
+            "stringValue": "dcc0e822db96c2ab96f9c8bc747990b315d28a3f34ce43d74ece5ce1e9023db7"
+          },
+          "state": {
+            "stringValue": "draft"
+          },
+          "createdBy": {
+            "stringValue": "1CEYnVwfpidg5rfEqyJbx6eAgIJ3"
+          },
+          "pointCount": {
+            "integerValue": "23232"
+          },
+          "warnings": {
+            "arrayValue": {}
+          },
+          "originalPath": {
+            "stringValue": "era-private/cyprus-e4/uJL1cVtNaW5WuToONQ6h/original.geojson"
+          },
+          "sourceHash": {
+            "stringValue": "d2264c1f480667bf1d2bc53bc029fa7b99c485aeec785483bb4405746a1b364e"
+          },
+          "organisationId": {
+            "stringValue": "97ac6fdb-f225-4622-9bde-a2e258e382e6"
+          },
+          "payloadHash": {
+            "stringValue": "b862b2ec5998e7afae1049fd34bcea9fa42c58a28fdbd7a2f7c6f1ff8ba4ad3f"
+          },
+          "payloadPath": {
+            "stringValue": "era-private/cyprus-e4/uJL1cVtNaW5WuToONQ6h/payload.json"
+          },
+          "totalDistanceKm": {
+            "doubleValue": 601.809300284599
+          },
+          "attribution": {
+            "stringValue": "OpenStreetMap contributors · https://www.openstreetmap.org/copyright"
+          },
+          "updatedAt": {
+            "timestampValue": "2026-10-28T12:55:35.167Z"
+          }
+        },
+        "createTime": "2026-10-28T12:55:35.211033Z",
+        "updateTime": "2026-10-28T12:55:35.211033Z"
+      },
+      {
+        "name": "projects/eurotrex/databases/(default)/documents/eraWorkspaces/cyprus-e4/revisions/uZKOqrMhSMr6Sl67IomK",
+        "fields": {
+          "createdAt": {
+            "timestampValue": "2026-11-15T10:01:03.858Z"
+          },
+          "sectionSchema": {
+            "integerValue": "1"
+          },
+          "state": {
+            "stringValue": "approved"
+          },
+          "source": {
+            "stringValue": "Cyprus E4 — Waymarked Trails · cyprus-e4-upload-test.gpx"
+          },
+          "totalDistanceKm": {
+            "doubleValue": 557.9626084645713
+          },
+          "originalObjects": {
+            "arrayValue": {
+              "values": [
+                {
+                  "mapValue": {
+                    "fields": {
+                      "name": {
+                        "stringValue": "cyprus-e4-upload-test.gpx"
+                      },
+                      "path": {
+                        "stringValue": "era-private/cyprus-e4/B3ZW9tNaXR5D7H33X3dh/original-0"
+                      },
+                      "hash": {
+                        "stringValue": "edce6b5b118c127d3019f7ef631c02f44f16adc351ae6998804dba793fc49a6d"
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "elevationSource": {
+            "stringValue": ""
+          },
+          "sourceType": {
+            "stringValue": "community"
+          },
+          "preparedRouteHash": {
+            "nullValue": null
+          },
+          "attribution": {
+            "stringValue": "OpenStreetMap contributors · https://www.openstreetmap.org/copyright"
+          },
+          "payloadPath": {
+            "stringValue": "era-private/cyprus-e4/uZKOqrMhSMr6Sl67IomK/payload.json"
+          },
+          "createdBy": {
+            "stringValue": "1CEYnVwfpidg5rfEqyJbx6eAgIJ3"
+          },
+          "contributors": {
+            "arrayValue": {
+              "values": [
+                {
+                  "stringValue": "1CEYnVwfpidg5rfEqyJbx6eAgIJ3"
+                }
+              ]
+            }
+          },
+          "sourceHash": {
+            "stringValue": "d2264c1f480667bf1d2bc53bc029fa7b99c485aeec785483bb4405746a1b364e"
+          },
+          "warnings": {
+            "arrayValue": {}
+          },
+          "sectionVerifications": {
+            "mapValue": {
+              "fields": {
+                "whole-trail": {
+                  "mapValue": {
+                    "fields": {
+                      "verifiedBy": {
+                        "stringValue": "1CEYnVwfpidg5rfEqyJbx6eAgIJ3"
+                      },
+                      "verifierName": {
+                        "stringValue": "Andreas Michaelides — EuroTrex test admin"
+                      },
+                      "authorityHash": {
+                        "stringValue": "a757fe3bd540e268e2ef82aee7c2eb23fb51fc6c28581db684ff008c325f9f31"
+                      },
+                      "criteriaVersion": {
+                        "stringValue": "era-e-path-article7-2024-09"
+                      },
+                      "criteria": {
+                        "mapValue": {
+                          "fields": {
+                            "sustainability": {
+                              "booleanValue": true
+                            },
+                            "recreational_value": {
+                              "booleanValue": true
+                            },
+                            "authority_acceptance": {
+                              "booleanValue": true
+                            },
+                            "maintenance": {
+                              "booleanValue": true
+                            },
+                            "mapped_description": {
+                              "booleanValue": true
+                            },
+                            "marking": {
+                              "booleanValue": true
+                            },
+                            "identity": {
+                              "booleanValue": true
+                            },
+                            "public_transport": {
+                              "booleanValue": true
+                            }
+                          }
+                        }
+                      },
+                      "revisionId": {
+                        "stringValue": "B3ZW9tNaXR5D7H33X3dh"
+                      },
+                      "scope": {
+                        "stringValue": "Cyprus E4"
+                      },
+                      "sectionHash": {
+                        "stringValue": "e5d06dec1544a4850c2864d97bcd17f3dded5c4a7812cb5d79ccaf9c655619c9"
+                      },
+                      "payloadHash": {
+                        "stringValue": "4bd02965a7653b3b2ea6b3f7ab696a488c1afa066e20a1a5da6b9c01e2bb9760"
+                      },
+                      "status": {
+                        "stringValue": "verified"
+                      },
+                      "organisationId": {
+                        "stringValue": "97ac6fdb-f225-4622-9bde-a2e258e382e6"
+                      },
+                      "country": {
+                        "stringValue": "Cyprus"
+                      },
+                      "verifiedAt": {
+                        "timestampValue": "2026-11-08T19:39:27.539Z"
+                      },
+                      "organisationName": {
+                        "stringValue": "EuroTrex Administration"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "sourceUrl": {
+            "stringValue": ""
+          },
+          "contextHash": {
+            "stringValue": "dcc0e822db96c2ab96f9c8bc747990b315d28a3f34ce43d74ece5ce1e9023db7"
+          },
+          "errors": {
+            "arrayValue": {}
+          },
+          "originalPath": {
+            "stringValue": "era-private/cyprus-e4/uJL1cVtNaW5WuToONQ6h/original.geojson"
+          },
+          "baseReleaseId": {
+            "nullValue": null
+          },
+          "trailId": {
+            "stringValue": "cyprus-e4"
+          },
+          "verification": {
+            "mapValue": {
+              "fields": {
+                "status": {
+                  "stringValue": "verified"
+                },
+                "revisionId": {
+                  "stringValue": "B3ZW9tNaXR5D7H33X3dh"
+                },
+                "routeHash": {
+                  "stringValue": "4bd02965a7653b3b2ea6b3f7ab696a488c1afa066e20a1a5da6b9c01e2bb9760"
+                },
+                "verifiedBy": {
+                  "stringValue": "1CEYnVwfpidg5rfEqyJbx6eAgIJ3"
+                },
+                "verifierName": {
+                  "stringValue": "Andreas Michaelides — EuroTrex test admin"
+                },
+                "country": {
+                  "stringValue": "Cyprus"
+                },
+                "criteriaVersion": {
+                  "stringValue": "era-e-path-article7-2024-09"
+                },
+                "scope": {
+                  "stringValue": "Cyprus E4"
+                },
+                "criteria": {
+                  "mapValue": {
+                    "fields": {
+                      "recreational_value": {
+                        "booleanValue": true
+                      },
+                      "public_transport": {
+                        "booleanValue": true
+                      },
+                      "authority_acceptance": {
+                        "booleanValue": true
+                      },
+                      "mapped_description": {
+                        "booleanValue": true
+                      },
+                      "sustainability": {
+                        "booleanValue": true
+                      },
+                      "identity": {
+                        "booleanValue": true
+                      },
+                      "maintenance": {
+                        "booleanValue": true
+                      },
+                      "marking": {
+                        "booleanValue": true
+                      }
+                    }
+                  }
+                },
+                "organisationName": {
+                  "stringValue": "EuroTrex Administration"
+                },
+                "authorityHash": {
+                  "stringValue": "a757fe3bd540e268e2ef82aee7c2eb23fb51fc6c28581db684ff008c325f9f31"
+                },
+                "payloadHash": {
+                  "stringValue": "4bd02965a7653b3b2ea6b3f7ab696a488c1afa066e20a1a5da6b9c01e2bb9760"
+                },
+                "verifiedAt": {
+                  "timestampValue": "2026-11-08T19:39:27.539Z"
+                },
+                "organisationId": {
+                  "stringValue": "97ac6fdb-f225-4622-9bde-a2e258e382e6"
+                }
+              }
+            }
+          },
+          "payloadHash": {
+            "stringValue": "9be27251eb52c2e56d9f5270954aaa24756965cc49487f91c2e2438946ac06a9"
+          },
+          "pointCount": {
+            "integerValue": "23234"
+          },
+          "organisationId": {
+            "stringValue": "97ac6fdb-f225-4622-9bde-a2e258e382e6"
+          },
+          "routeHash": {
+            "stringValue": "4bd02965a7653b3b2ea6b3f7ab696a488c1afa066e20a1a5da6b9c01e2bb9760"
+          },
+          "updatedAt": {
+            "timestampValue": "2026-11-15T10:01:03.858Z"
+          },
+          "sections": {
+            "arrayValue": {
+              "values": [
+                {
+                  "mapValue": {
+                    "fields": {
+                      "id": {
+                        "stringValue": "whole-trail"
+                      },
+                      "name": {
+                        "stringValue": "Cyprus E4"
+                      },
+                      "source": {
+                        "stringValue": "Cyprus E4 — Waymarked Trails · cyprus-e4-upload-test.gpx"
+                      },
+                      "attribution": {
+                        "stringValue": "OpenStreetMap contributors · https://www.openstreetmap.org/copyright"
+                      },
+                      "sourceType": {
+                        "stringValue": "community"
+                      },
+                      "sourceUrl": {
+                        "stringValue": ""
+                      },
+                      "originalFilename": {
+                        "stringValue": "cyprus-e4-upload-test.gpx"
+                      },
+                      "originalHash": {
+                        "stringValue": "edce6b5b118c127d3019f7ef631c02f44f16adc351ae6998804dba793fc49a6d"
+                      },
+                      "hash": {
+                        "stringValue": "e5d06dec1544a4850c2864d97bcd17f3dded5c4a7812cb5d79ccaf9c655619c9"
+                      },
+                      "pointCount": {
+                        "integerValue": "23234"
+                      },
+                      "totalDistanceKm": {
+                        "doubleValue": 557.9626084645713
+                      },
+                      "errors": {
+                        "arrayValue": {}
+                      },
+                      "warnings": {
+                        "arrayValue": {}
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "preparedBy": {
+            "nullValue": null
+          }
+        },
+        "createTime": "2026-11-15T10:01:03.889744Z",
+        "updateTime": "2026-11-15T10:01:03.889744Z"
+      },
+      {
+        "name": "projects/eurotrex/databases/(default)/documents/eraWorkspaces/cyprus-e4/revisions/y8096P9UxGpI2dG5VQgW",
+        "fields": {
+          "warnings": {
+            "arrayValue": {}
+          },
+          "attribution": {
+            "stringValue": ""
+          },
+          "payloadPath": {
+            "stringValue": "era-private/cyprus-e4/y8096P9UxGpI2dG5VQgW/payload.json"
+          },
+          "sourceHash": {
+            "stringValue": "d2264c1f480667bf1d2bc53bc029fa7b99c485aeec785483bb4405746a1b364e"
+          },
+          "organisationId": {
+            "stringValue": "97ac6fdb-f225-4622-9bde-a2e258e382e6"
+          },
+          "errors": {
+            "arrayValue": {
+              "values": [
+                {
+                  "stringValue": "Remove consecutive duplicate points."
+                },
+                {
+                  "stringValue": "Record the route source and attribution."
+                },
+                {
+                  "stringValue": "Review affected excursions and detours."
+                },
+                {
+                  "stringValue": "Larnaka Airport: Confirm this as an off-route stop. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Pyla S: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Smigies Picnic site: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Moutti tis Sotiras Excursion: Confirm this as an off-route stop. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Aphrodites and Adonis Oak: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Kefalovrisia Spring: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Baths of Aphrodite: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Fontana Amorosa: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Akamas Water Fountain: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Lara Beach: Confirm this as an off-route stop. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Avakas Gorge: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Agia Matrona I Rossida: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "CTO Beach: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Agios Georgios Pegeias: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Pafos Zoo: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Pikni Forest picnic site: Confirm this as an off-route stop. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Pegeia: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Baths of Adonis: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Koili: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Tsada: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Minthis: Confirm this as an off-route stop. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Moro Nero: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Ezousa Picnic Site: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Dhekeleia: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Episkopi Pafou: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Agia Varvara: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Acheleia: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Pafos Airport: Confirm this as an off-route stop. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Ormideia: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Panagia Evaggelistria Picnic Site: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Xylofagou S: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Agia Thekla: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Agia Napa S: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Limnara Beach: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Cape Gkreko: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Tekke picnic area: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Agioi Anargiroi Picnic Area: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Konnos Beach/Protaras: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Agioi Saranta Cave: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Agia Napa N: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Agios Antonios picnic area: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Sotira: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Liopetri: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Xylofagou N: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Church of St George of Agkonas: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Ormideia: Confirm this as an off-route stop. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Hala Sultan Tekke: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Dasaki Axnas: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Xylotymbou: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Kingsfield Airfield: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Pyla N: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Aspromoutti Forest: Confirm this as an off-route stop. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Monastery St George Mavrovouniou: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Ekdormikos Xoros Troullon: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Troulloi: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Iera Moni Panagias Rodon to Amaranton: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Iera Moni Metamorfoseos tou Sotiros Xristou Excursion: Confirm this as an off-route stop. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Larnaka: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Avdellero: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Archangel Michael rest area: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Kosi: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Kalo Chorio Larnakas: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Klavdia: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Panagia Stazousa: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Pyrga: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Holy Monastery Agia Varvara: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Stavrovouni Monastery: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Kornos picnic site: Confirm this as an off-route stop. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Rizoelia Park: Confirm this as an off-route stop. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Kornos: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Delikipos: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Lithrodontas: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Prophet Ilias Monastery: Confirm this as an off-route stop. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Kionia Picnic Area: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Machairas Monastery: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Lazanias: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Fikardou/Gourri: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Kalo Xorio Orinis picnic site: Confirm this as an off-route stop. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Kalo Chorio Orinis: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Panagia Aimatousa: Confirm this as an off-route stop. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Agios Epifanios: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Gefyri tis Panagias picnic site: Confirm this as an off-route stop. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Stavros Agiasmati Church: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Lagoudera picnic site: Confirm this as an off-route stop. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Monastery Panagia tou Araka: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Saranti: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Spilia: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Adventure Mountain Park: Confirm this as an off-route stop. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Kiperounta outskirts: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Platania/Karvounas: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Kellia: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Troodos: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Persephoni trail viewpoint Excursion: Confirm this as an off-route stop. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Pano Platres: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Trooditissa Monastery: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Kampoi tou Kalogyrou: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Agios Georgios Kapourallis: Confirm this as an off-route stop. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Treis Elies: Confirm this as an off-route stop. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Kaminaria: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Spring: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Komijii picnic area: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Oroklini Picnic Site: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Milikouri: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Kykkos Monastery: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Cedar Valley: Confirm this as an off-route stop. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Tripylos Fire Look out: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Stavros tis Psokas: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Junction Spring: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Evagoras Pallikarides Monument: Confirm this as an off-route stop. Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Melandra: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Lysos: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Monastery of Virgin Mary Xrisolakourna: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Oroklini: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Steni: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Agios Isidorous: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Goudi: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Chrysochous: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Chrysochous Fountain: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Terra: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Kritou Terra: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Drouseia/Ineia: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Chruch of St. Luke: Confirm the stage connection."
+                },
+                {
+                  "stringValue": "Drousia Picnic Area: Confirm the stage connection."
+                }
+              ]
+            }
+          },
+          "createdBy": {
+            "stringValue": "1CEYnVwfpidg5rfEqyJbx6eAgIJ3"
+          },
+          "contributors": {
+            "arrayValue": {
+              "values": [
+                {
+                  "stringValue": "1CEYnVwfpidg5rfEqyJbx6eAgIJ3"
+                }
+              ]
+            }
+          },
+          "payloadHash": {
+            "stringValue": "669656fbea4fad71ab30c3e7ffe5a588157321ea25ed170f45ce971e219fcbb6"
+          },
+          "updatedAt": {
+            "timestampValue": "2026-10-28T20:21:08.974Z"
+          },
+          "state": {
+            "stringValue": "draft"
+          },
+          "trailId": {
+            "stringValue": "cyprus-e4"
+          },
+          "totalDistanceKm": {
+            "doubleValue": 556.2065538842479
+          },
+          "pointCount": {
+            "integerValue": "23015"
+          },
+          "source": {
+            "stringValue": "Current trail: Cyprus E4"
+          },
+          "elevationSource": {
+            "stringValue": "Current trail data"
+          },
+          "createdAt": {
+            "timestampValue": "2026-10-28T20:21:08.974Z"
+          },
+          "originalPath": {
+            "stringValue": "era-private/cyprus-e4/uJL1cVtNaW5WuToONQ6h/original.geojson"
+          },
+          "baseReleaseId": {
+            "nullValue": null
+          },
+          "contextHash": {
+            "stringValue": "dcc0e822db96c2ab96f9c8bc747990b315d28a3f34ce43d74ece5ce1e9023db7"
+          }
+        },
+        "createTime": "2026-10-28T20:21:09.041235Z",
+        "updateTime": "2026-10-28T20:21:09.041235Z"
+      }
+    ],
+    "releases": []
+  }
+]

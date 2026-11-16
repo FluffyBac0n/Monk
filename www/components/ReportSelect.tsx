@@ -57,7 +57,7 @@ export function ReportSelect({label, value, options, onChange, disabled = false,
           if (match >= 0) {if (open) setActive(match); else show(match);}
         }
       }}>
-      <span className={inlineLabel || options[selected]?.indicator?'report-select-value':undefined}>{inlineLabel && <span className="report-select-inline-label" aria-hidden="true">{label}:</span>}{options[selected]?.indicator}<span className="report-select-text">{options[selected]?.label ?? 'Choose an option'}</span></span>
+      <span className="report-select-value">{inlineLabel && <span className="report-select-inline-label" aria-hidden="true">{label}:</span>}{options[selected]?.indicator}<span className="report-select-text">{options[selected]?.label ?? 'Choose an option'}</span></span>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
     </button>
     {open && <div id={`${id}-list`} className={`report-select-menu ${above ? 'opens-above' : ''}`} role="listbox" aria-labelledby={`${id}-label`}>

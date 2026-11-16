@@ -39,6 +39,7 @@ export const configureEraOrganisation = callable(era.configureEraOrganisation);
 export const setEraTrailAuthority = callable(era.setEraTrailAuthority);
 export const setEraMember = callable(era.setEraMember);
 export const saveEraRevision = callable(era.saveEraRevision);
+export const getEraRevisionAuthors = callable(era.getEraRevisionAuthors);
 export const getEraRevision = callable(era.getEraRevision);
 export const transitionEraRevision = callable(era.transitionEraRevision);
 export const rollbackEraRelease = callable(era.rollbackEraRelease);

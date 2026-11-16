@@ -12,17 +12,19 @@ import {IncidentDrafts} from '@/components/IncidentDrafts';
 import {ReportWorkspace} from '@/components/IncidentWorkspace';
 import {EraRouteEditor} from '@/components/EraRouteEditor';
 import {EraAccessManager} from '@/components/EraAccessManager';
-import {auditSearchText,matchesAuditSearch} from '@/lib/audit-search';
+import {EraAuditLog} from '@/components/EraAuditLog';
 import {loadCurrentEraRoute} from '@/lib/era-current-route';
 import {watchEraAccess} from '@/lib/era-access-watch';
-import {eraCall,watchEraAudit,type EraAccess,type EraEvent} from '@/lib/era';
+import {loadEraRevisionPayload} from '@/lib/era-revision-cache';
+import {approvedRevision} from '@/lib/era-points';
+import {eraCall,watchRevisions,type EraAccess} from '@/lib/era';
 import {preloadReportMap} from '@/lib/report-map-runtime';
 import {loadTrailRoute} from '@/lib/trail-route';
 import {OpeningTrailManagement} from '@/components/OpeningTrailManagement';
 
 function preloadIncidentTrail(access:EraAccess,preferredId:string) {
   const trail=access.trails.find(t=>t.id===preferredId) || access.trails[0];
-  if(trail?.roles.includes('incident_manager'))void loadTrailRoute(trail.id).catch(()=>{});
+  if(trail)void loadTrailRoute(trail.id).catch(()=>{});
 }
 
 export default function EraPage() {
@@ -50,6 +52,7 @@ function EraWorkspace({user}:{user:User}) {
   },[access?.organisation?.id,access?.organisation?.active,access?.organisation?.trailIds,refresh]);
   const trail=access?.trails.find(t=>t.id===trailId);
   useEffect(()=>{if(trail && trail.roles.some(role=>['editor','verifier','viewer'].includes(role)))void loadCurrentEraRoute(trail.id).catch(()=>{});},[trail?.id,trail?.publishedReleaseId]);
+  useEffect(()=>{if(!trail)return;void loadTrailRoute(trail.id).catch(()=>{});return watchRevisions(trail.id,rows=>{const approved=approvedRevision(rows,trail.verificationAuthority);if(approved)void loadEraRevisionPayload(trail.id,approved.id).catch(()=>{});},()=>{});},[trail?.id,trail?.verificationAuthority]);
   const roles=trail?.roles || [];
   const incidentAccess=useMemo(()=>({admin:access?.admin || false,trails:trail?[{id:trail.id,name:trail.name}]:[]}),[access?.admin,trail]);
   const tabs=['Incidents','Trail Data','Audit Log',...((access?.admin || roles.includes('organisation_admin'))?['Access']:[])];
@@ -63,18 +66,8 @@ function EraWorkspace({user}:{user:User}) {
       {trail && <div key={trail.id}>
         {tab==='Incidents' && (roles.includes('incident_manager')?<div className="era-incidents"><ReportWorkspace key={trail.id} user={user} embeddedAccess={incidentAccess} initialTrailId={trail.id}/></div>:<p className="notice">Incident manager access is required to open private incidents.</p>)}
         {tab==='Trail Data' && <EraRouteEditor key={trail.id} trail={trail} user={user} onPublished={refresh}/>}
-        {tab==='Audit Log' && <AuditLog trailId={trail.id}/>}
+        {tab==='Audit Log' && <EraAuditLog key={trail.id} trailId={trail.id}/>}
       </div>}
       {tab==='Access' && <EraAccessManager key={`access:${trailId}`} access={access} trailId={trailId} onChanged={refresh}/>}</>}
   </div></main>;
-}
-function AuditLog({trailId}:{trailId:string}) {
-  const [rows,setRows]=useState<EraEvent[]>([]),[error,setError]=useState(''),[count,setCount]=useState(100);
-  const [search,setSearch]=useState('');
-  useEffect(()=>watchEraAudit(trailId,count,rows=>{setRows(rows);setError('');},e=>setError(e.message)),[trailId,count]);
-  const indexed=useMemo(()=>rows.map(row=>({row,text:auditSearchText(row)})),[rows]);
-  const filtered=useMemo(()=>indexed.filter(item=>matchesAuditSearch(item.text,search)).map(item=>item.row),[indexed,search]);
-  return <section className="era-audit" aria-label="Audit log"><label className="era-audit-search"><span className="sr-only">Search audit log</span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search names, actions, dates or times…"/></label>
-    {error && <p className="notice error" role="alert">{error}</p>}<p>{filtered.length} of {rows.length} loaded events</p><ol className="report-history">{filtered.map(r=><li key={r.id}><strong>{r.action.replaceAll('_',' ')}</strong><span>{r.createdAt?.toDate().toLocaleString()} · {r.actorEmail || r.actorId}</span><small>{r.recordId}</small>{r.note && <p>{r.note}</p>}</li>)}</ol>{rows.length>=count && <button className="button button-secondary" onClick={()=>setCount(c=>c+100)}>Load older events</button>}
-  </section>;
 }
