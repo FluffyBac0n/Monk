@@ -1,3 +1,4 @@
+import '../../trail/presentation/trail_direction_controller.dart';
 import '../../trails/presentation/selected_trail.dart';
 import 'dart:convert';
 
@@ -33,6 +34,7 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(appSettingsProvider);
     final l10n = context.l10n;
+    final direction = ref.watch(trailDirectionProvider);
     return Scaffold(
       backgroundColor: _sand,
       appBar: EurotrexChromeTheme.appBar(
@@ -46,6 +48,79 @@ class SettingsScreen extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
           children: [
+            _SettingsCard(
+              key: const ValueKey('trail-direction-settings'),
+              icon: Icons.route_outlined,
+              title: l10n.t('Trail direction'),
+              child: Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: EurotrexPalette.paleBlue.withValues(alpha: .5),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Semantics(
+                        key: const ValueKey('settings-trail-direction-label'),
+                        label: l10n.routeDirection(
+                          l10n.t(direction.startName),
+                          l10n.t(direction.endName),
+                        ),
+                        excludeSemantics: true,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _DirectionEndpoint(
+                              icon: Icons.trip_origin_rounded,
+                              label: l10n.t('Start'),
+                              name: l10n.t(direction.startName),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.only(
+                                left: 8,
+                                top: 4,
+                                bottom: 4,
+                              ),
+                              child: SizedBox(
+                                height: 12,
+                                child: VerticalDivider(
+                                  width: 1,
+                                  thickness: 1,
+                                  color: EurotrexPalette.blue.withValues(
+                                    alpha: .35,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            _DirectionEndpoint(
+                              icon: Icons.flag_rounded,
+                              label: l10n.t('Finish'),
+                              name: l10n.t(direction.endName),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    FilledButton.icon(
+                      key: const ValueKey('reverse-trail-direction'),
+                      onPressed: () =>
+                          ref.read(trailDirectionProvider.notifier).toggle(),
+                      icon: const Icon(Icons.swap_vert_rounded, size: 22),
+                      label: Text(l10n.t('Reverse')),
+                      style: FilledButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 14,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
             _SettingsCard(
               icon: Icons.translate_rounded,
               title: l10n.t('Language'),
@@ -199,6 +274,50 @@ class SettingsScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+class _DirectionEndpoint extends StatelessWidget {
+  const _DirectionEndpoint({
+    required this.icon,
+    required this.label,
+    required this.name,
+  });
+  final IconData icon;
+  final String label;
+  final String name;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Padding(
+        padding: const EdgeInsets.only(top: 3),
+        child: Icon(icon, size: 17, color: EurotrexPalette.blue),
+      ),
+      const SizedBox(width: 8),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              label,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: EurotrexPalette.navy.withValues(alpha: .7),
+              ),
+            ),
+            Text(
+              name,
+              style: const TextStyle(
+                color: EurotrexPalette.navy,
+                fontWeight: FontWeight.w700,
+                fontSize: 13,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ],
+  );
 }
 
 class _LanguageSelector extends StatelessWidget {
@@ -897,11 +1016,13 @@ class _SettingsCard extends StatelessWidget {
                 child: Icon(icon, color: EurotrexPalette.navy, size: 19),
               ),
               const SizedBox(width: 10),
-              Text(
-                title,
-                style: Theme.of(
-                  context,
-                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+              Expanded(
+                child: Text(
+                  title,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
               ),
             ],
           ),

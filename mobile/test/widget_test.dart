@@ -64,7 +64,7 @@ void main() {
       find.byKey(const ValueKey('offline-map-status-badge')),
       findsNothing,
     );
-    expect(find.byKey(const ValueKey('trail-settings')), findsNothing);
+    expect(find.byKey(const ValueKey('trail-settings')), findsOneWidget);
     expect(
       find.byKey(const ValueKey('stages-header-watermark-cyprus-e4')),
       findsNothing,
@@ -124,9 +124,9 @@ void main() {
       findsOneWidget,
     );
     expect(find.byKey(const ValueKey('stage-e4-waymark-halo')), findsOneWidget);
-    expect(reverse, findsOneWidget);
+    expect(reverse, findsNothing);
     expect(refresh, findsNothing);
-    expect(find.byKey(const ValueKey('trail-settings')), findsNothing);
+    expect(find.byKey(const ValueKey('trail-settings')), findsOneWidget);
     expect(
       tester.widget<Row>(toolbar).mainAxisAlignment,
       MainAxisAlignment.start,
@@ -148,7 +148,7 @@ void main() {
     expect(find.descendant(of: toolbar, matching: reverse), findsNothing);
     expect(
       find.descendant(of: bottomNavigation, matching: reverse),
-      findsOneWidget,
+      findsNothing,
     );
     expect(find.text('Stage by stage'), findsNothing);
 
@@ -451,9 +451,7 @@ void main() {
     );
   });
 
-  testWidgets('landing settings can restart both guidance hints', (
-    tester,
-  ) async {
+  testWidgets('trail settings can restart both guidance hints', (tester) async {
     await tester.binding.setSurfaceSize(const Size(800, 1200));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final database = _FakeAppDatabase()
@@ -466,12 +464,12 @@ void main() {
           stagesProvider.overrideWith(_FakeStagesController.new),
           offlineMapProvider.overrideWith(_FakeOfflineMapController.new),
         ],
-        child: const MaterialApp(home: TrailsScreen()),
+        child: const MaterialApp(home: StagesScreen()),
       ),
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const ValueKey('landing-settings')));
+    await tester.tap(find.byKey(const ValueKey('trail-settings')));
     await tester.pumpAndSettle();
     final resetHint = find.byKey(const ValueKey('reset-e4-information-hint'));
     await tester.scrollUntilVisible(
@@ -482,10 +480,10 @@ void main() {
     await tester.tap(resetHint);
     await tester.pumpAndSettle();
 
-    expect(find.byType(TrailsScreen), findsOneWidget);
+    expect(find.byType(StagesScreen), findsOneWidget);
     expect(database.settings[cyprusE4TrailInformationSeenSetting], 'false');
 
-    await tester.tap(find.byKey(const ValueKey('landing-settings')));
+    await tester.tap(find.byKey(const ValueKey('trail-settings')));
     await tester.pumpAndSettle();
     final resetStageHint = find.byKey(
       const ValueKey('reset-stage-details-hint'),
@@ -495,10 +493,12 @@ void main() {
       300,
       scrollable: find.byType(Scrollable).last,
     );
+    await tester.ensureVisible(resetStageHint);
+    await tester.pumpAndSettle();
     await tester.tap(resetStageHint);
     await tester.pumpAndSettle();
 
-    expect(find.byType(TrailsScreen), findsOneWidget);
+    expect(find.byType(StagesScreen), findsOneWidget);
     expect(database.settings[cyprusE4StageDetailsHintSeenSetting], 'false');
   });
 
@@ -617,22 +617,7 @@ void main() {
       const ValueKey('landing-eurotrex-wordmark'),
     );
     expect(landingWordmark, findsOneWidget);
-    final landingSettings = find.byKey(const ValueKey('landing-settings'));
-    expect(landingSettings, findsOneWidget);
-    expect(
-      find.descendant(
-        of: landingSettings,
-        matching: find.byIcon(Icons.settings_outlined),
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(
-        of: landingSettings,
-        matching: find.byIcon(Icons.tune_rounded),
-      ),
-      findsNothing,
-    );
+    expect(find.byKey(const ValueKey('landing-settings')), findsNothing);
     expect(find.text('EUROTREX'), findsNothing);
     expect(find.text('TRAIL LIBRARY'), findsNothing);
     expect(find.text('Trails'), findsNothing);
@@ -1677,9 +1662,9 @@ void main() {
         tester
             .getSize(find.byKey(const Key('stage-route-preview-panel')))
             .height,
-        stageIndex == 0 ? 270 : 391,
+        stageIndex == 0 ? 222 : 343,
       );
-      expect(find.byKey(const Key('stage-detail-3d-preview')), findsOneWidget);
+      expect(find.byKey(const Key('stage-detail-3d-preview')), findsNothing);
       if (stageIndex == 0) {
         expect(
           find.byKey(const Key('stage-route-preview-divider')),
@@ -2080,7 +2065,11 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [stagesProvider.overrideWith(_EndpointStagesController.new)],
+        overrides: [
+          stagesProvider.overrideWith(_EndpointStagesController.new),
+          offlineMapProvider.overrideWith(_FakeOfflineMapController.new),
+          appDatabaseProvider.overrideWithValue(_FakeAppDatabase()),
+        ],
         child: const MaterialApp(home: StagesScreen()),
       ),
     );
@@ -2248,20 +2237,22 @@ void main() {
       findsNothing,
     );
 
+    await tester.tap(find.byKey(const ValueKey('trail-settings')));
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsScreen), findsOneWidget);
     await tester.tap(find.byKey(const Key('reverse-trail-direction')));
     await tester.pumpAndSettle();
-
     expect(
       tester
-          .widget<Icon>(
-            find.descendant(
-              of: find.byKey(const Key('reverse-trail-direction')),
-              matching: find.byIcon(Icons.hiking_rounded),
-            ),
+          .widget<Semantics>(
+            find.byKey(const ValueKey('settings-trail-direction-label')),
           )
-          .color,
-      Colors.white,
+          .properties
+          .label,
+      'Larnaka Airport  →  Pafos Airport',
     );
+    await tester.pageBack();
+    await tester.pumpAndSettle();
     expect(find.text('Larnaka Airport  →  Pafos Airport'), findsNothing);
     expect(larnakaDistance, findsNothing);
     expect(
@@ -2720,44 +2711,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(
-      find.byKey(const ValueKey('reverse-trail-direction')),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(
-        of: find.byKey(const ValueKey('reverse-trail-direction')),
-        matching: find.byIcon(Icons.swap_horiz_rounded),
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(
-        of: find.byKey(const ValueKey('reverse-trail-direction')),
-        matching: find.byIcon(Icons.hiking_rounded),
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.byKey(const ValueKey('reverse-trail-combined-icon')),
-      findsOneWidget,
-    );
-    final reverseAction = find.byKey(const ValueKey('reverse-trail-direction'));
-    final reverseHiker = tester.widget<Icon>(
-      find.descendant(
-        of: reverseAction,
-        matching: find.byIcon(Icons.hiking_rounded),
-      ),
-    );
-    final reverseArrows = tester.widget<Icon>(
-      find.descendant(
-        of: reverseAction,
-        matching: find.byIcon(Icons.swap_horiz_rounded),
-      ),
-    );
-    expect(reverseHiker.size!, greaterThan(reverseArrows.size!));
-    expect(reverseHiker.color, Colors.white);
-    expect(reverseArrows.color, Colors.white);
+    expect(find.byKey(const ValueKey('reverse-trail-direction')), findsNothing);
     expect(find.byKey(const ValueKey('stage-bottom-gps')), findsOneWidget);
     expect(
       find.byKey(const ValueKey('stage-bottom-gps-surface')),
@@ -2834,18 +2788,13 @@ void main() {
     );
     final filter = find.byKey(const ValueKey('stage-bottom-filter'));
     final planner = find.byKey(const ValueKey('stage-bottom-planner'));
-    final reverse = find.byKey(const ValueKey('reverse-trail-direction'));
     final gps = find.byKey(const ValueKey('stage-bottom-gps'));
     final initialBottom = tester.getBottomLeft(bottomNavigation).dy;
     expect(tester.getSize(navigationSize), const Size(800, 58));
-    expect(
-      tester.getCenter(reverse).dx,
-      lessThan(tester.getCenter(planner).dx),
-    );
     expect(tester.getCenter(planner).dx, lessThan(tester.getCenter(filter).dx));
     expect(tester.getCenter(filter).dx, lessThan(tester.getCenter(gps).dx));
     expect(
-      (tester.getCenter(filter).dx + tester.getCenter(gps).dx) / 2,
+      tester.getCenter(gps).dx,
       moreOrLessEquals(tester.getCenter(bottomNavigation).dx, epsilon: 0.1),
     );
 
@@ -3007,9 +2956,7 @@ void main() {
     final bottomNavigation = find.byKey(
       const ValueKey('accommodation-bottom-navigation'),
     );
-    final stagesShortcut = find.byKey(
-      const ValueKey('accommodation-stages-shortcut'),
-    );
+    final sortAction = find.byKey(const ValueKey('accommodation-sort'));
     final filterAction = find.byKey(const ValueKey('accommodation-filter'));
     final gpsAction = find.byKey(const ValueKey('accommodation-gps'));
     final navigationMap = find.byKey(const ValueKey('accommodation-map'));
@@ -3022,10 +2969,7 @@ void main() {
       const Color(0xFF303E4E),
     );
     for (final action in [
-      (
-        key: const ValueKey('accommodation-stages-shortcut'),
-        icon: Icons.hiking_rounded,
-      ),
+      (key: const ValueKey('accommodation-sort'), icon: Icons.sort_rounded),
       (
         key: const ValueKey('accommodation-filter'),
         icon: Icons.filter_list_rounded,
@@ -3054,13 +2998,13 @@ void main() {
     }
     expect(
       find.descendant(
-        of: stagesShortcut,
-        matching: find.byIcon(Icons.hiking_rounded),
+        of: sortAction,
+        matching: find.byIcon(Icons.sort_rounded),
       ),
       findsOneWidget,
     );
     expect(
-      tester.getCenter(stagesShortcut).dx,
+      tester.getCenter(sortAction).dx,
       lessThan(tester.getCenter(filterAction).dx),
     );
     expect(
@@ -3108,6 +3052,15 @@ void main() {
       moreOrLessEquals(tester.getCenter(mapLabel).dy, epsilon: 0.1),
     );
 
+    final bookAction = find.byKey(const ValueKey('book-lodging-forest-inn'));
+    expect(
+      find.descendant(of: contactsRow, matching: bookAction),
+      findsOneWidget,
+    );
+    expect(
+      tester.getCenter(bookAction).dy,
+      closeTo(tester.getCenter(contactsRow).dy, 1),
+    );
     final contactActions = contactsRow;
     final map = find.byKey(const ValueKey('map-location-lodging-forest-inn'));
     final call = find.byKey(const ValueKey('call-lodging-forest-inn'));
@@ -3235,6 +3188,49 @@ void main() {
     expect(tooltip.message, 'No stays are listed for this stage point.');
   });
 
+  testWidgets('trail direction control fits a small screen with larger text', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(_FakeAppDatabase()),
+          stagesProvider.overrideWith(_FakeStagesController.new),
+          offlineMapProvider.overrideWith(_FakeOfflineMapController.new),
+        ],
+        child: MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: TextScaler.linear(1.3)),
+            child: child!,
+          ),
+          home: const SettingsScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final reverse = find.byKey(const ValueKey('reverse-trail-direction'));
+    final rect = tester.getRect(reverse);
+    expect(rect.right, lessThanOrEqualTo(320));
+    expect(rect.width, greaterThanOrEqualTo(48));
+    await tester.tap(reverse);
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<Semantics>(
+            find.byKey(const ValueKey('settings-trail-direction-label')),
+          )
+          .properties
+          .label,
+      'Larnaka Airport  →  Pafos Airport',
+    );
+  });
+
   testWidgets('accommodation filters by booking distance and type', (
     tester,
   ) async {
@@ -3289,6 +3285,33 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+
+    final sortControl = find.byKey(const ValueKey('accommodation-sort'));
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('accommodation-bottom-navigation')),
+        matching: sortControl,
+      ),
+      findsOneWidget,
+    );
+    Future<void> chooseSort(String mode) async {
+      await tester.tap(sortControl);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ValueKey('accommodation-sort-$mode')));
+      await tester.pumpAndSettle();
+    }
+
+    double cardTop(String id) =>
+        tester.getTopLeft(find.byKey(ValueKey('lodging-card-$id'))).dy;
+    expect(cardTop('online-hotel'), lessThan(cardTop('nearby-guesthouse')));
+    await chooseSort('priceLowToHigh');
+    expect(
+      cardTop('distant-picnic-site'),
+      lessThan(cardTop('nearby-guesthouse')),
+    );
+    await chooseSort('priceHighToLow');
+    expect(cardTop('online-hotel'), lessThan(cardTop('nearby-guesthouse')));
+    await chooseSort('nearestTrail');
 
     final filterAction = find.byKey(const ValueKey('accommodation-filter'));
     final initialFilterBadge = tester.widget<Badge>(
@@ -3394,6 +3417,7 @@ void main() {
       find.byKey(const ValueKey('accommodation-distance-apply')),
     );
     await tester.pumpAndSettle();
+    await chooseSort('priceHighToLow');
 
     expect(
       find.byKey(const ValueKey('lodging-card-online-hotel')),
@@ -3429,6 +3453,17 @@ void main() {
     );
     await tester.tap(clear);
     await tester.pumpAndSettle();
+    // Clearing general filters retains the distance limit and selected order.
+    expect(cardTop('online-hotel'), lessThan(cardTop('nearby-guesthouse')));
+    await chooseSort('priceLowToHigh');
+    expect(cardTop('nearby-guesthouse'), lessThan(cardTop('online-hotel')));
+    expect(
+      find.byKey(const ValueKey('lodging-card-distant-picnic-site')),
+      findsNothing,
+    );
+    await chooseSort('nearestTrail');
+    expect(cardTop('online-hotel'), lessThan(cardTop('nearby-guesthouse')));
+
     expect(
       find.descendant(of: filterAction, matching: find.text('2')),
       findsNothing,
@@ -3465,7 +3500,7 @@ void main() {
     );
   });
 
-  testWidgets('accommodation stage shortcut returns to the stage flow', (
+  testWidgets('accommodation back arrow returns to the stage flow', (
     tester,
   ) async {
     const stage = TrailStage(
@@ -3500,13 +3535,102 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(
+    expect(
       find.byKey(const ValueKey('accommodation-stages-shortcut')),
+      findsNothing,
     );
+    await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('stages-flow-root')), findsOneWidget);
     expect(find.byType(AccommodationScreen), findsNothing);
   });
+
+  for (final sample in [
+    (320.0, 'Pafos Airport', '/airport/cy/pfo.html'),
+    (360.0, 'Tsada', '/city/cy/tsadha.html'),
+  ]) {
+    testWidgets(
+      'lodging actions stay in one row at ${sample.$1}px and ${sample.$2} opens the correct destination',
+      (tester) async {
+        tester.view.physicalSize = Size(sample.$1, 800);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final launched = <Uri>[];
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              lodgingRepositoryProvider.overrideWithValue(
+                const _FakeLodgingRepository({
+                  'layout-stage': [
+                    Lodging(
+                      id: 'compact',
+                      name: 'Callopes Suites',
+                      type: 'Apartment',
+                      priceMinEur: 108,
+                      priceMaxEur: 126,
+                      distanceFromTrailKm: 2.5,
+                      location: LodgingLocation(
+                        latitude: 34.83,
+                        longitude: 32.48,
+                      ),
+                      phone: '+35799123456',
+                      email: 'stay@example.com',
+                      website: 'https://booking.example.com/compact',
+                    ),
+                  ],
+                }),
+              ),
+              externalUrlLauncherProvider.overrideWithValue((uri) async {
+                launched.add(uri);
+                return true;
+              }),
+            ],
+            child: MaterialApp(
+              builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(
+                  context,
+                ).copyWith(textScaler: TextScaler.linear(1.3)),
+                child: child!,
+              ),
+              home: AccommodationScreen(
+                stage: TrailStage(
+                  id: 'layout-stage',
+                  sequence: 1,
+                  name: sample.$2,
+                  services: const {},
+                ),
+                bookingSearchDate: DateTime(2026, 11, 21),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final actions = [
+          'map-location-lodging-compact',
+          'call-lodging-compact',
+          'email-lodging-compact',
+          'book-lodging-compact',
+        ];
+        final firstCenter = tester.getCenter(
+          find.byKey(ValueKey(actions.first)),
+        );
+        for (final action in actions) {
+          final rect = tester.getRect(find.byKey(ValueKey(action)));
+          expect(rect.center.dy, closeTo(firstCenter.dy, 1));
+          expect(rect.left, greaterThanOrEqualTo(0));
+          expect(rect.right, lessThanOrEqualTo(sample.$1));
+        }
+        expect(tester.takeException(), isNull);
+        await tester.tap(
+          find.byKey(const ValueKey('booking-com-stage-search')),
+        );
+        await tester.pumpAndSettle();
+        expect(launched.single.path, sample.$3);
+        expect(launched.single.queryParameters['checkin'], '2026-11-21');
+      },
+    );
+  }
 
   testWidgets('accommodation starts with a current-date Booking.com search', (
     tester,
@@ -3563,7 +3687,7 @@ void main() {
     final uri = launchedUris.single;
     expect(uri.host, 'www.booking.com');
     expect(uri.path, '/searchresults.html');
-    expect(uri.queryParameters['ss'], 'Troodos Square');
+    expect(uri.queryParameters['ss'], 'Troodos Square, Cyprus');
     expect(uri.queryParameters['checkin'], '2026-08-14');
     expect(uri.queryParameters['checkout'], '2026-08-15');
   });
@@ -3819,6 +3943,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    await tester.tap(find.byKey(const ValueKey('explore-cyprus-e4')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
     expect(find.text('App preferences'), findsNothing);
@@ -3855,16 +3981,16 @@ void main() {
       ).textTheme.labelLarge?.fontSize,
     );
     expect(find.byKey(const ValueKey('language-flag-en')), findsOneWidget);
-    expect(
-      find.byKey(const Key('settings-delete-offline-maps')),
-      findsOneWidget,
-    );
-
     final deleteOfflineMap = find.byKey(
       const Key('settings-delete-offline-maps'),
     );
-    await tester.drag(find.byType(ListView).last, const Offset(0, -500));
+    await tester.scrollUntilVisible(
+      deleteOfflineMap,
+      250,
+      scrollable: find.byType(Scrollable).last,
+    );
     await tester.pumpAndSettle();
+    expect(deleteOfflineMap, findsOneWidget);
     await tester.tap(deleteOfflineMap);
     await tester.pumpAndSettle();
     expect(find.text('Remove offline map?'), findsOneWidget);
@@ -3879,8 +4005,13 @@ void main() {
     await tester.pumpAndSettle();
     await tester.pageBack();
     await tester.pumpAndSettle();
+    expect(find.byType(StagesScreen), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
     expect(find.text('347 mi'), findsOneWidget);
 
+    await tester.tap(find.byKey(const ValueKey('explore-cyprus-e4')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('language-setting')));

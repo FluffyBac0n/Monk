@@ -1,12 +1,11 @@
 import '../../trails/presentation/selected_trail.dart';
-import '../domain/stage_preview.dart';
-import 'stage_preview_screen.dart';
 import '../../reports/data/trail_issues.dart';
 import '../../reports/presentation/trail_issue_sheet.dart';
 import 'trail_issue_layer.dart';
 import 'map_stage_pin.dart';
 import '../../reports/presentation/report_screen.dart';
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -680,6 +679,7 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
   late final CameraOptions _initialCamera;
   late final MapSession _session;
   late final bool _restoringCamera;
+  late final bool _openAtLocation;
   late final bool _restoreGps;
   late final bool _restoreLodgings;
   late final bool _restoreExcursions;
@@ -740,6 +740,8 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
   bool _initialCameraApplied = false;
   MapBackground _background = MapBackground.terrain;
   bool _changingBackground = false;
+  bool _threeD = false;
+  bool _changingView = false;
   Size? _lastMapSize;
   int _stageSheetGeneration = 0;
   int _stageAnimationGeneration = 0;
@@ -748,6 +750,7 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
   int _currentStageVisibilityStride = mapStageVisibilityStride(7);
   bool _updatingZoomLayers = false;
   DateTime? _lastAnnotationTapAt;
+  int _mapTapGeneration = 0;
 
   @override
   void initState() {
@@ -764,8 +767,7 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
     _restoreExcursions = _session.excursionsVisible;
     _restoreDetours = _session.detoursVisible;
     final savedCamera = _session.camera;
-    _restoringCamera =
-        savedCamera != null &&
+    _openAtLocation =
         widget.initialStageIndex == null &&
         widget.initialLodging == null &&
         widget.initialLodgings.isEmpty &&
@@ -773,7 +775,7 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
         widget.initialDetours.isEmpty &&
         widget.plannedStartDistanceKm == null &&
         widget.plannedFinishDistanceKm == null;
-    if (_restoringCamera) _cameraIntent.onGesture();
+    _restoringCamera = savedCamera != null && _openAtLocation;
     final first = widget.points.first;
     final last = widget.points.last;
     _initialCamera = _restoringCamera
@@ -781,7 +783,7 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
             center: savedCamera!.center,
             zoom: savedCamera.zoom,
             bearing: savedCamera.bearing,
-            pitch: savedCamera.pitch,
+            pitch: 0,
             padding: savedCamera.padding,
           )
         : CameraOptions(
@@ -792,6 +794,7 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
               ),
             ),
             zoom: 7,
+            pitch: 0,
           );
   }
 
@@ -816,6 +819,25 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
   Future<void> _onMapCreated(MapboxMap map) async {
     _map = map;
     await map.setCamera(_initialCamera);
+    await map.gestures.updateSettings(
+      GesturesSettings(
+        simultaneousRotateAndPinchToZoomEnabled: false,
+        increaseRotateThresholdWhenPinchingToZoom: true,
+        rotateDecelerationEnabled: false,
+      ),
+    );
+    // Use the same native compass as the 3D preview, including at north-up.
+    await map.compass.updateSettings(
+      CompassSettings(
+        enabled: true,
+        visibility: true,
+        fadeWhenFacingNorth: false,
+        clickable: true,
+        position: OrnamentPosition.TOP_RIGHT,
+        marginTop: 12,
+        marginRight: 12,
+      ),
+    );
     final usesMetricUnits = widget.formatter.system == MeasurementSystem.metric;
     await map.scaleBar.updateSettings(
       ScaleBarSettings(
@@ -868,7 +890,7 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
     );
     await _drawEndpoints(map);
     await _drawStages(map, animate: true);
-    if (_restoreGps || widget.locationStageId != null) {
+    if (!_openAtLocation && (_restoreGps || widget.locationStageId != null)) {
       try {
         unawaited(
           _startLocationTracking(focus: false, requestPermission: !_restoreGps),
@@ -931,8 +953,13 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
         );
       }
       await _selectStage(initialIndex);
-    } else if (!_restoringCamera) {
-      await _fitRoute();
+    } else {
+      if (!_restoringCamera) await _fitRoute();
+      // Explicit stage/lodging/planned-route views keep their intended target.
+      // A gesture made while the map loads wins over automatic positioning.
+      if (_openAtLocation && mounted && _cameraIntent.initialRequest != null) {
+        await _startLocationTracking(initialZoom: 15, silent: true);
+      }
     }
   }
 
@@ -1826,7 +1853,11 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
     }
   }
 
-  Future<void> _selectStage(int stageIndex) async {
+  Future<void> _selectStage(
+    int stageIndex, {
+    bool centerOnSelection = true,
+  }) async {
+    final cameraRequest = _cameraIntent.requestFocus();
     _directions.clear();
     final map = _map;
     final selected = _locatedStages()
@@ -1845,9 +1876,18 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
     if (lodgingWasSelected && _lodgingsVisible) {
       await _drawLodgings(map);
     }
-    if (!mounted || _selectedStageIndex != stageIndex) return;
+    if (!mounted ||
+        _selectedStageIndex != stageIndex ||
+        !centerOnSelection ||
+        !_cameraIntent.isCurrent(cameraRequest)) {
+      return;
+    }
     final camera = await map.getCameraState();
-    if (!mounted || _selectedStageIndex != stageIndex) return;
+    if (!mounted ||
+        _selectedStageIndex != stageIndex ||
+        !_cameraIntent.isCurrent(cameraRequest)) {
+      return;
+    }
     await map.easeTo(
       CameraOptions(
         center: Point(
@@ -2072,7 +2112,7 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
           right: 60,
         ),
         0,
-        0,
+        _threeD ? 55 : 0,
         16,
         null,
       );
@@ -2144,6 +2184,10 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
   }
 
   Future<void> _handleMapTap(MapContentGestureContext gesture) async {
+    final generation = ++_mapTapGeneration;
+    // Native annotation callbacks can arrive after the generic map tap.
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    if (!mounted || generation != _mapTapGeneration) return;
     final lastAnnotationTapAt = _lastAnnotationTapAt;
     if (lastAnnotationTapAt != null &&
         DateTime.now().difference(lastAnnotationTapAt) <
@@ -2166,10 +2210,13 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
     final stageIndex = widget.stages.indexWhere(
       (stage) => stage.id == match.stageId,
     );
-    if (stageIndex >= 0) await _selectStage(stageIndex);
+    if (stageIndex >= 0) {
+      await _selectStage(stageIndex, centerOnSelection: false);
+    }
   }
 
   void _recordAnnotationTap() {
+    _mapTapGeneration++;
     _lastAnnotationTapAt = DateTime.now();
   }
 
@@ -2209,11 +2256,66 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
     }
   }
 
+  Future<void> _applyTerrain(MapboxMap map, bool threeD) async {
+    const sourceId = 'trail-map-dem';
+    final hasSource = await map.style.styleSourceExists(sourceId);
+    if (!threeD && !hasSource) return;
+    if (!hasSource) {
+      await map.style.addSource(
+        RasterDemSource(
+          id: sourceId,
+          url: 'mapbox://mapbox.mapbox-terrain-dem-v1',
+          tileSize: 512,
+          maxzoom: 14,
+        ),
+      );
+    }
+    await map.style.setStyleTerrain(
+      jsonEncode({'source': sourceId, 'exaggeration': threeD ? 1.0 : 0.0}),
+    );
+  }
+
+  Future<void> _toggleViewMode() async {
+    final map = _map;
+    if (map == null ||
+        !_initialCameraApplied ||
+        _changingView ||
+        _changingBackground) {
+      return;
+    }
+    final next = !_threeD;
+    setState(() => _changingView = true);
+    try {
+      _cameraIntent.requestFocus();
+      await map.cancelCameraAnimation();
+      await _applyTerrain(map, next);
+      if (!mounted) return;
+      await map.easeTo(
+        CameraOptions(pitch: next ? 55 : 0),
+        MapAnimationOptions(duration: 650),
+      );
+      if (mounted) setState(() => _threeD = next);
+    } catch (_) {
+      // Leave the current mode usable if terrain or the native camera fails.
+      try {
+        await _applyTerrain(map, _threeD);
+      } catch (_) {}
+      if (mounted) {
+        _showMessage(
+          'Could not load this map layer. Check your connection and try again.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _changingView = false);
+    }
+  }
+
   Future<void> _openBackgroundSheet() async {
     if (!mounted ||
         _map == null ||
         !_initialCameraApplied ||
         _changingBackground ||
+        _changingView ||
         _updatingZoomLayers ||
         _changingStageVisibility ||
         _changingLodgingVisibility) {
@@ -2269,6 +2371,7 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
   }
 
   Future<void> _refreshStyleMarkers(MapboxMap map) async {
+    await _applyTerrain(map, _threeD);
     await _issueLayer?.update(
       ref.read(trailIssuesProvider(ref.read(selectedTrailIdProvider))).value ??
           const [],
@@ -2372,7 +2475,7 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
           ? MbxEdgeInsets(top: 56, left: 24, bottom: bottomPadding, right: 48)
           : MbxEdgeInsets(top: 38, left: 30, bottom: bottomPadding, right: 48),
       bearing,
-      0,
+      _threeD ? 55 : 0,
       null,
       null,
     );
@@ -2445,7 +2548,7 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
       ),
       MbxEdgeInsets(top: 96, left: 64, bottom: 130, right: 80),
       0,
-      0,
+      _threeD ? 55 : 0,
       14,
       null,
     );
@@ -2453,18 +2556,16 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
     await map.flyTo(camera, MapAnimationOptions(duration: 700, startDelay: 0));
   }
 
-  Future<void> _toggleCurrentLocation() async {
+  Future<void> _findCurrentLocation() async {
     if (_locating) return;
-    if (_locationTrackingActive) {
-      await _stopLocationTracking();
-      return;
-    }
     await _startLocationTracking();
   }
 
   Future<void> _startLocationTracking({
     bool focus = true,
     bool requestPermission = true,
+    double? initialZoom,
+    bool silent = false,
   }) async {
     if (_locating) return;
     _cameraIntent.startLocation(focus: focus);
@@ -2472,7 +2573,9 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
     setState(() => _locating = true);
     try {
       if (!await geo.Geolocator.isLocationServiceEnabled()) {
-        _showMessage('Turn on Location Services to show your position.');
+        if (!silent) {
+          _showMessage('Turn on Location Services to show your position.');
+        }
         return;
       }
 
@@ -2482,13 +2585,21 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
       }
       if (permission == geo.LocationPermission.denied ||
           permission == geo.LocationPermission.deniedForever) {
-        _showMessage('Location permission is needed to show your position.');
+        if (!silent) {
+          _showMessage('Location permission is needed to show your position.');
+        }
         return;
       }
 
+      // A previous stream fix must not supersede this explicit recenter while
+      // the nearest-stage calculation is running.
+      await _positionSubscription?.cancel();
+      _positionSubscription = null;
+      _gpsRequestGeneration++;
       final position = await geo.Geolocator.getCurrentPosition(
         locationSettings: const geo.LocationSettings(
           accuracy: geo.LocationAccuracy.high,
+          timeLimit: Duration(seconds: 15),
         ),
       );
       final map = _map;
@@ -2501,6 +2612,7 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
         position,
         focus: focus,
         cameraRequest: cameraRequest,
+        initialZoom: initialZoom,
       );
       if (!mounted) return;
       await _positionSubscription?.cancel();
@@ -2521,7 +2633,7 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
           );
     } catch (_) {
       _cameraIntent.stopLocation();
-      _showMessage('Your location could not be read right now.');
+      if (!silent) _showMessage('Your location could not be read right now.');
       if (mounted) setState(() => _locationTrackingActive = false);
     } finally {
       if (!_locationTrackingActive) _cameraIntent.stopLocation();
@@ -2529,34 +2641,11 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
     }
   }
 
-  Future<void> _stopLocationTracking() async {
-    _session.gpsEnabled = false;
-    _cameraIntent.stopLocation();
-    _gpsRequestGeneration++;
-    await _positionSubscription?.cancel();
-    _positionSubscription = null;
-    final map = _map;
-    if (map != null) {
-      try {
-        await map.location.updateSettings(
-          LocationComponentSettings(enabled: false),
-        );
-      } catch (_) {
-        // The native location component may already have been disposed.
-      }
-    }
-    if (!mounted) return;
-    setState(() {
-      _locationTrackingActive = false;
-      _gpsNearestStageIndex = null;
-      _gpsDistanceFromTrailM = null;
-    });
-  }
-
   Future<void> _handleGpsPosition(
     geo.Position position, {
     bool focus = false,
     int? cameraRequest,
+    double? initialZoom,
   }) async {
     if (!mounted || !_locationTrackingActive) return;
     final generation = ++_gpsRequestGeneration;
@@ -2595,6 +2684,7 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
       longitude: position.longitude,
     );
     if (camera == null) return;
+    if (initialZoom != null) camera.zoom = initialZoom;
     await map.easeTo(camera, MapAnimationOptions(duration: 650, startDelay: 0));
   }
 
@@ -2686,7 +2776,9 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
               // cannot reapply the startup camera when GPS rebuilds the UI.
               viewport: const IdleViewportState(),
               onCameraChangeListener: (event) {
-                if (mounted) _session.camera = event.cameraState;
+                if (mounted) {
+                  _session.camera = event.cameraState;
+                }
               },
               onMapCreated: _onMapCreated,
               onMapLoadedListener: _onMapLoaded,
@@ -2751,9 +2843,7 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
                     key: const ValueKey('map-location-control'),
                     tooltip: context.l10n.t('My location'),
                     icon: _locating ? null : Icons.my_location_rounded,
-                    isSelected: _locationTrackingActive,
-                    selectedColor: EurotrexPalette.blue,
-                    onPressed: _toggleCurrentLocation,
+                    onPressed: _findCurrentLocation,
                   ),
                   const SizedBox(height: 10),
                   _MapControl(
@@ -2775,10 +2865,13 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
                   ),
                   const SizedBox(height: 10),
                   _MapControl(
-                    key: const ValueKey('map-fit-trail-control'),
-                    tooltip: context.l10n.t('Show the whole trail'),
-                    icon: Icons.fit_screen_rounded,
-                    onPressed: () => _fitRoute(userInitiated: true),
+                    key: const ValueKey('map-view-mode-control'),
+                    tooltip: _threeD ? '2D' : '3D',
+                    icon: null,
+                    label: _changingView ? null : (_threeD ? '2D' : '3D'),
+                    isSelected: _threeD,
+                    selectedColor: EurotrexPalette.navy,
+                    onPressed: _toggleViewMode,
                   ),
                 ],
               ),
@@ -2810,26 +2903,6 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
                 directions: directions,
                 route: _directions.route,
                 onOpenDetails: _openSelectedStage,
-                onPreview:
-                    stagePreviewPoints(
-                          points: widget.points,
-                          stages: widget.stages,
-                          stageIndex: stageIndex,
-                        ).length <
-                        2
-                    ? null
-                    : () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => StagePreviewScreen(
-                            stageName: widget.stages[stageIndex].name,
-                            points: stagePreviewPoints(
-                              points: widget.points,
-                              stages: widget.stages,
-                              stageIndex: stageIndex,
-                            ),
-                          ),
-                        ),
-                      ),
                 onClose: _clearSelectedStage,
               ),
             if (_selectedLodgingIndex case final lodgingIndex?)
@@ -3830,7 +3903,6 @@ class MapStageInfoSheet extends StatefulWidget {
     required this.formatter,
     required this.onOpenDetails,
     required this.onClose,
-    this.onPreview,
     this.excursions = const [],
     this.detours = const [],
     this.directions,
@@ -3846,7 +3918,6 @@ class MapStageInfoSheet extends StatefulWidget {
   final TrailDirection direction;
   final MeasurementFormatter formatter;
   final VoidCallback onOpenDetails;
-  final VoidCallback? onPreview;
   final VoidCallback onClose;
   final List<TrailExcursion> excursions;
   final List<TrailDetour> detours;
@@ -3915,15 +3986,6 @@ class _MapStageInfoSheetState extends State<MapStageInfoSheet> {
             onPressed: widget.onOpenDetails,
             child: Text(l10n.t('Open Stage')),
           ),
-          if (widget.onPreview != null) ...[
-            const SizedBox(height: 12),
-            OutlinedButton.icon(
-              key: const ValueKey('map-stage-3d-preview'),
-              onPressed: widget.onPreview,
-              icon: const Icon(Icons.view_in_ar_rounded),
-              label: Text(l10n.t('3D stage preview')),
-            ),
-          ],
         ],
       );
     }
@@ -4164,6 +4226,7 @@ class _MapControl extends StatelessWidget {
     required this.icon,
     required this.onPressed,
     this.isSelected = false,
+    this.label,
     this.selectedColor = _accommodationBlue,
   });
 
@@ -4172,6 +4235,7 @@ class _MapControl extends StatelessWidget {
   final VoidCallback onPressed;
   final bool isSelected;
   final Color selectedColor;
+  final String? label;
 
   @override
   Widget build(BuildContext context) {
@@ -4182,15 +4246,24 @@ class _MapControl extends StatelessWidget {
       child: IconButton(
         tooltip: tooltip,
         onPressed: onPressed,
-        icon: icon == null
-            ? SizedBox.square(
-                dimension: 20,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2.5,
+        icon: label != null
+            ? Text(
+                label!,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
                   color: isSelected ? Colors.white : _ink,
                 ),
               )
-            : Icon(icon, color: isSelected ? Colors.white : _ink),
+            : (icon == null
+                  ? SizedBox.square(
+                      dimension: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.5,
+                        color: isSelected ? Colors.white : _ink,
+                      ),
+                    )
+                  : Icon(icon, color: isSelected ? Colors.white : _ink)),
       ),
     );
   }

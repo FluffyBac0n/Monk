@@ -1,6 +1,5 @@
+import '../../settings/presentation/settings_screen.dart';
 import '../../trails/presentation/selected_trail.dart';
-import '../../map/domain/stage_preview.dart';
-import '../../map/presentation/stage_preview_screen.dart';
 import '../../reports/presentation/report_screen.dart';
 import 'dart:async';
 import 'dart:math' as math;
@@ -459,6 +458,23 @@ class _StagesScreenState extends ConsumerState<StagesScreen> {
     });
   }
 
+  Future<void> _openSettings() async {
+    final reset = await Navigator.of(context).push<DebugHintReset>(
+      MaterialPageRoute<DebugHintReset>(builder: (_) => const SettingsScreen()),
+    );
+    if (!mounted || reset == null) return;
+    setState(() {
+      switch (reset) {
+        case DebugHintReset.e4Information:
+          _hasSeenTrailInformation = false;
+        case DebugHintReset.stageDetails:
+          _hasSeenStageDetailsHint = false;
+        case DebugHintReset.stageMetrics:
+          _hasSeenStageMetricsHint = false;
+      }
+    });
+  }
+
   void _openTrailInformation() {
     if (_hasSeenTrailInformation != true) {
       setState(() => _hasSeenTrailInformation = true);
@@ -840,12 +856,10 @@ class _StagesScreenState extends ConsumerState<StagesScreen> {
     return Scaffold(
       backgroundColor: _sand,
       bottomNavigationBar: _StageBottomNavigationBar(
-        isReversed: direction.isReversed,
         selectedServiceCount: selectedServices.length,
         hasGpsSelection: _gpsSelectedStageId != null,
         isLocating: _isLocatingStage,
         onFilter: _openServiceFilters,
-        onReverse: () => ref.read(trailDirectionProvider.notifier).toggle(),
         onPlanner: () => Navigator.of(context).push(
           MaterialPageRoute<void>(builder: (_) => const RoutePlannerScreen()),
         ),
@@ -891,7 +905,7 @@ class _StagesScreenState extends ConsumerState<StagesScreen> {
           controller: scrollController,
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
-            const _TrailAppBar(),
+            _TrailAppBar(onSettings: _openSettings),
             const SliverToBoxAdapter(child: SizedBox(height: 12)),
             stages.when(
               skipLoadingOnRefresh: true,
@@ -1162,24 +1176,20 @@ class _StagesScreenState extends ConsumerState<StagesScreen> {
 
 class _StageBottomNavigationBar extends StatelessWidget {
   const _StageBottomNavigationBar({
-    required this.isReversed,
     required this.selectedServiceCount,
     required this.hasGpsSelection,
     required this.isLocating,
     required this.onFilter,
-    required this.onReverse,
     required this.onPlanner,
     required this.onGps,
     required this.onMap,
     required this.onElevation,
   });
 
-  final bool isReversed;
   final int selectedServiceCount;
   final bool hasGpsSelection;
   final bool isLocating;
   final VoidCallback onFilter;
-  final VoidCallback onReverse;
   final VoidCallback onPlanner;
   final VoidCallback onGps;
   final VoidCallback onMap;
@@ -1194,18 +1204,6 @@ class _StageBottomNavigationBar extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          _StageBottomAction(
-            key: const ValueKey('reverse-trail-direction'),
-            icon: Icons.swap_horiz_rounded,
-            showReverseTrailIcon: true,
-            label: l10n.t(
-              isReversed
-                  ? 'Walk from Pafos to Larnaka'
-                  : 'Walk from Larnaka to Pafos',
-            ),
-            visibleLabel: l10n.t('Reverse'),
-            onTap: onReverse,
-          ),
           _StageBottomAction(
             key: const ValueKey('stage-bottom-planner'),
             icon: Icons.route_rounded,
@@ -1266,7 +1264,6 @@ class _StageBottomAction extends StatelessWidget {
     this.isToggle = false,
     this.isPrimary = false,
     this.badgeCount = 0,
-    this.showReverseTrailIcon = false,
     super.key,
   });
 
@@ -1278,7 +1275,6 @@ class _StageBottomAction extends StatelessWidget {
   final bool isToggle;
   final bool isPrimary;
   final int badgeCount;
-  final bool showReverseTrailIcon;
 
   @override
   Widget build(BuildContext context) {
@@ -1289,9 +1285,6 @@ class _StageBottomAction extends StatelessWidget {
     }
 
     Widget buildIcon(double size) {
-      if (showReverseTrailIcon) {
-        return _ReverseTrailIcon(color: foreground, size: size + 4);
-      }
       return Icon(icon, color: foreground, size: size);
     }
 
@@ -1384,43 +1377,10 @@ class _StageBottomAction extends StatelessWidget {
   }
 }
 
-class _ReverseTrailIcon extends StatelessWidget {
-  const _ReverseTrailIcon({required this.color, required this.size});
-
-  final Color color;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox.square(
-      key: const ValueKey('reverse-trail-combined-icon'),
-      dimension: size,
-      child: Stack(
-        clipBehavior: Clip.none,
-        alignment: Alignment.center,
-        children: [
-          Positioned(
-            right: -10,
-            top: size * 0.13,
-            child: Icon(
-              Icons.swap_horiz_rounded,
-              color: color,
-              size: size * 0.77,
-            ),
-          ),
-          Positioned(
-            left: -1,
-            top: size * 0.11,
-            child: Icon(Icons.hiking_rounded, color: color, size: size * 0.78),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _TrailAppBar extends StatelessWidget {
-  const _TrailAppBar();
+  const _TrailAppBar({required this.onSettings});
+
+  final VoidCallback onSettings;
 
   @override
   Widget build(BuildContext context) {
@@ -1452,6 +1412,15 @@ class _TrailAppBar extends StatelessWidget {
           ),
         ],
       ),
+      actions: [
+        IconButton(
+          key: const ValueKey('trail-settings'),
+          tooltip: l10n.t('Settings'),
+          onPressed: onSettings,
+          icon: const Icon(Icons.settings_outlined),
+        ),
+        const SizedBox(width: 8),
+      ],
       flexibleSpace: Stack(
         fit: StackFit.expand,
         children: [
@@ -3954,34 +3923,6 @@ class _StageDetailScreenState extends ConsumerState<StageDetailScreen>
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton.icon(
-                        key: const ValueKey('stage-detail-3d-preview'),
-                        onPressed:
-                            stagePreviewPoints(
-                                  points: previewRoute ?? const [],
-                                  stages: widget.stages,
-                                  stageIndex: index,
-                                ).length <
-                                2
-                            ? null
-                            : () => Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  builder: (_) => StagePreviewScreen(
-                                    stageName: stage.name,
-                                    points: stagePreviewPoints(
-                                      points: previewRoute ?? const [],
-                                      stages: widget.stages,
-                                      stageIndex: index,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                        icon: const Icon(Icons.view_in_ar_rounded, size: 20),
-                        label: Text(l10n.t('3D stage preview')),
-                      ),
-                    ),
                     _StageMapPreview(
                       key: _mapPreviewKey,
                       routePoints: previewRoute ?? const [],

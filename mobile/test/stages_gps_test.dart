@@ -302,7 +302,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    await tester.tap(find.byKey(const ValueKey('trail-settings')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('reverse-trail-direction')));
+    await tester.pumpAndSettle();
+    await tester.pageBack();
     await tester.pumpAndSettle();
 
     final gpsButton = find.byKey(const ValueKey('stage-bottom-gps'));

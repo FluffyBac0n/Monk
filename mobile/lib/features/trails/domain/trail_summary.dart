@@ -8,6 +8,7 @@ class TrailSummary {
     required this.highPointM,
     required this.startName,
     required this.endName,
+    this.country = '',
   });
 
   final String id;
@@ -18,11 +19,13 @@ class TrailSummary {
   final double highPointM;
   final String startName;
   final String endName;
+  final String country;
 }
 
 const availableTrails = [
   TrailSummary(
     id: 'cyprus-e4',
+    country: 'Cyprus',
     name: 'Cyprus-E4',
     description:
         'A long-distance journey linking the coast, forests and Troodos mountain.',

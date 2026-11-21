@@ -32,6 +32,13 @@ final publishedTrailsProvider = FutureProvider<List<TrailSummary>>((ref) async {
           highPointM: (data['maxAltitudeM'] as num?)?.toDouble() ?? 0,
           startName: data['startName'] as String? ?? '',
           endName: data['endName'] as String? ?? '',
+          country:
+              data['country'] as String? ??
+              availableTrails
+                  .where((trail) => trail.id == d.id)
+                  .firstOrNull
+                  ?.country ??
+              '',
         );
       })
       .toList();

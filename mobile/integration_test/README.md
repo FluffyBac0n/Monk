@@ -6,7 +6,10 @@ flutter test integration_test/poi_directions_test.dart -d <simulator-id> --dart-
 
 Use a disposable simulator: Flutter integration tests uninstall their test app
 when finished. Install the test APK/app and grant foreground location permission
-before running; installing an update preserves that permission. Seed GPS near
+before running; installing an update preserves that permission. Reapply it after
+an uninstall/reinstall. On iOS use `xcrun simctl privacy <id> grant location com.eurotrex.e4`
+for foreground access; a pending native permission dialog can stall map tests.
+Seed GPS near
 Pano Platres (latitude 34.8900, longitude 32.8700). Android may need repeated GPS
 fixes while the test runs; iOS's static simulated location stays active.
 
@@ -15,14 +18,20 @@ for walking and driving on both stage and accommodation cards. Trail and accommo
 of Firebase data. It checks rendered native route features, route clearing,
 distance/ETA/instructions, and controlled offline and permission-denied states.
 It also drags stage/accommodation cards and checks that they retain their chosen
-height. Centering is checked against the real native camera after delivering the
-SDK's gesture callback and moving the camera away from the trail; WidgetTester
-pointer events cannot pan the native iOS map view.
-For the centering/card regressions without simulator GPS or a Directions API
+height. The lower map controls are checked for clearance above the sheets;
+WidgetTester pointer events cannot pan the native iOS map view.
+For the compass/card regressions without simulator GPS or a Directions API
 request, add `--plain-name 'Map controls'` to the test command. These cases use a
 fixed location and a controlled offline response while exercising the real map
 camera and Flutter sheet gestures.
 The unit tests cover stage destinations in both trail directions, expanded stage information, no-route responses, malformed data and cancellation races.
+
+`map_session_test.dart` checks automatic GPS centering at zoom 15 when entering
+the map, repeated Find Me taps preserving zoom/bearing/pitch, and map-layer
+selections surviving navigation. Passive GPS updates must not move the camera.
+Its `Map mode defaults` case checks that the main map opens in 2D, the button
+switches between 3D and 2D, DEM terrain has real elevation, and the toggle keeps
+the location, zoom and bearing. Reopening the map starts in 2D.
 
 To restore the normal app afterward, run it from `mobile/` with:
 

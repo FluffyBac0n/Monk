@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:geolocator/geolocator.dart' as geo;
 import 'package:eurotrex/features/map/presentation/map_session.dart';
 import 'package:eurotrex/features/map/presentation/map_background_sheet.dart';
@@ -70,6 +71,7 @@ class _Stages extends StagesController {
 
 class _Gps extends geo.GeolocatorPlatform {
   final fixes = StreamController<geo.Position>.broadcast();
+  bool streamActiveDuringFix = false;
   geo.Position position(double latitude) => geo.Position(
     longitude: 32.867,
     latitude: latitude,
@@ -90,7 +92,11 @@ class _Gps extends geo.GeolocatorPlatform {
   @override
   Future<geo.Position> getCurrentPosition({
     geo.LocationSettings? locationSettings,
-  }) async => position(34.89);
+  }) async {
+    streamActiveDuringFix |= fixes.hasListener;
+    return position(34.89);
+  }
+
   @override
   Stream<geo.Position> getPositionStream({
     geo.LocationSettings? locationSettings,
@@ -108,7 +114,143 @@ Future<void> _wait(WidgetTester tester, bool Function() ready) async {
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   testWidgets(
-    'GPS preserves camera and layers; map navigation restores the session',
+    'Map mode defaults to 2D and toggles terrain without moving location',
+    (tester) async {
+      MapboxOptions.setAccessToken(mapboxAccessToken);
+      final container = ProviderContainer(
+        overrides: [
+          elevationProvider.overrideWith(_Elevation.new),
+          stagesProvider.overrideWith(_Stages.new),
+          lodgingsForTrailProvider.overrideWith((ref) async => [_hotel]),
+        ],
+      );
+      addTearDown(container.dispose);
+      final navigator = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            navigatorKey: navigator,
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => TextButton(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const MapScreen(initialStageIndex: 0),
+                    ),
+                  ),
+                  child: const Text('Open map'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      Future<MapboxMap> open() async {
+        await tester.tap(find.text('Open map'));
+        await _wait(tester, () => find.byType(MapWidget).evaluate().isNotEmpty);
+        final dynamic native = tester.state(find.byType(MapWidget));
+        await _wait(tester, () => native.mapboxMap != null);
+        final map = native.mapboxMap as MapboxMap;
+        for (var i = 0; i < 120; i++) {
+          await tester.pump(const Duration(milliseconds: 250));
+          if (await map.style.isStyleLoaded()) break;
+        }
+        await tester.pump(const Duration(seconds: 3));
+        return map;
+      }
+
+      var map = await open();
+      final toggle = find.byKey(const ValueKey('map-view-mode-control'));
+      expect(
+        find.descendant(of: toggle, matching: find.text('3D')),
+        findsOneWidget,
+      );
+      expect((await map.getCameraState()).pitch, closeTo(0, .1));
+      await map.setCamera(
+        CameraOptions(
+          center: Point(coordinates: Position(32.87, 34.925)),
+          zoom: 14,
+          bearing: 35,
+        ),
+      );
+      await tester.pump(const Duration(seconds: 1));
+      final before = await map.getCameraState();
+      await tester.tap(toggle);
+      await _wait(
+        tester,
+        () => find
+            .descendant(of: toggle, matching: find.text('2D'))
+            .evaluate()
+            .isNotEmpty,
+      );
+      await tester.pump(const Duration(seconds: 2));
+      expect((await map.getCameraState()).pitch, closeTo(55, .1));
+      expect(
+        (await map.style.getStyleTerrainProperty('source')).value,
+        'trail-map-dem',
+      );
+      double? elevation;
+      for (var i = 0; i < 80; i++) {
+        await tester.pump(const Duration(milliseconds: 250));
+        elevation = await map.getElevation(
+          Point(coordinates: Position(32.87, 34.925)),
+        );
+        if (elevation != null && elevation > 500) break;
+      }
+      expect(elevation, greaterThan(500));
+      await tester.tap(toggle);
+      await _wait(
+        tester,
+        () => find
+            .descendant(of: toggle, matching: find.text('3D'))
+            .evaluate()
+            .isNotEmpty,
+      );
+      await tester.pump(const Duration(seconds: 2));
+      final flat = await map.getCameraState();
+      expect(flat.pitch, closeTo(0, .1));
+      expect(flat.zoom, closeTo(before.zoom, .01));
+      expect(flat.bearing, closeTo(before.bearing, .01));
+      expect(
+        flat.center.coordinates.lat,
+        closeTo(before.center.coordinates.lat, .00001),
+      );
+      expect(
+        flat.center.coordinates.lng,
+        closeTo(before.center.coordinates.lng, .00001),
+      );
+      expect(
+        (await map.style.getStyleTerrainProperty('exaggeration')).value,
+        0,
+      );
+      await tester.tap(toggle);
+      await _wait(
+        tester,
+        () => find
+            .descendant(of: toggle, matching: find.text('2D'))
+            .evaluate()
+            .isNotEmpty,
+      );
+      navigator.currentState!.pop();
+      await tester.pumpAndSettle();
+      map = await open();
+      expect((await map.getCameraState()).pitch, closeTo(0, .1));
+      expect(
+        find.descendant(of: toggle, matching: find.text('3D')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets(
+    'Map opens at GPS; Find Me recenters on every tap and preserves layers',
     (tester) async {
       MapboxOptions.setAccessToken(mapboxAccessToken);
       final oldGps = geo.GeolocatorPlatform.instance;
@@ -168,6 +310,33 @@ void main() {
       }
 
       var map = await open();
+      await _wait(tester, () => gps.fixes.hasListener);
+      await tester.pump(const Duration(seconds: 2));
+      final initial = await map.getCameraState();
+      expect(initial.center.coordinates.lat, closeTo(34.89, .00001));
+      expect(initial.center.coordinates.lng, closeTo(32.867, .00001));
+      expect(initial.zoom, closeTo(15, .01));
+      final gestures = await map.gestures.getSettings();
+      // Mapbox 2.26's iOS getter returns rotateEnabled for this property,
+      // rather than the simultaneous-gesture option applied by its setter.
+      if (Platform.isAndroid) {
+        expect(gestures.simultaneousRotateAndPinchToZoomEnabled, isFalse);
+        expect(gestures.increaseRotateThresholdWhenPinchingToZoom, isTrue);
+      }
+      expect(gestures.rotateDecelerationEnabled, isFalse);
+      final nativeCompass = await map.compass.getSettings();
+      // iOS exposes native compass visibility separately from enabled.
+      expect(
+        Platform.isIOS ? nativeCompass.visibility : nativeCompass.enabled,
+        isTrue,
+      );
+      expect(nativeCompass.fadeWhenFacingNorth, isFalse);
+      expect(find.byKey(const ValueKey('map-compass-control')), findsNothing);
+      expect(find.byKey(const ValueKey('map-fit-trail-control')), findsNothing);
+      final dynamic locationControl = tester.widget(
+        find.byKey(const ValueKey('map-location-control')),
+      );
+      expect(locationControl.isSelected, isFalse);
       await tester.tap(find.byKey(const ValueKey('map-poi-control')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('map-layer-stages')));
@@ -233,17 +402,11 @@ void main() {
       await _wait(tester, () => gps.fixes.hasListener);
       await tester.pump(const Duration(seconds: 2));
       final returned = await map.getCameraState();
-      expect(returned.zoom, closeTo(beforeLeaving.zoom, .01));
+      expect(returned.zoom, closeTo(15, .01));
       expect(returned.bearing, closeTo(beforeLeaving.bearing, .01));
       expect(returned.pitch, closeTo(beforeLeaving.pitch, .01));
-      expect(
-        returned.center.coordinates.lat,
-        closeTo(beforeLeaving.center.coordinates.lat, .00001),
-      );
-      expect(
-        returned.center.coordinates.lng,
-        closeTo(beforeLeaving.center.coordinates.lng, .00001),
-      );
+      expect(returned.center.coordinates.lat, closeTo(34.89, .00001));
+      expect(returned.center.coordinates.lng, closeTo(32.867, .00001));
       expect(await map.style.getStyleURI(), MapBackground.satellite.styleUri);
       expect((await map.location.getSettings()).enabled, isTrue);
       await tester.tap(find.byKey(const ValueKey('map-poi-control')));
@@ -258,13 +421,22 @@ void main() {
       expect(lodgingRow.selected, isTrue);
       navigator.currentState!.pop();
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('map-location-control')));
-      await _wait(tester, () => !session.gpsEnabled);
-      navigator.currentState!.pop();
-      await tester.pumpAndSettle();
-      map = await open();
-      expect((await map.location.getSettings()).enabled, isNot(true));
-      expect(gps.fixes.hasListener, isFalse);
+      for (var attempt = 0; attempt < 2; attempt++) {
+        await map.setCamera(
+          CameraOptions(
+            center: Point(coordinates: Position(32.88, 34.90)),
+            zoom: 16.5,
+          ),
+        );
+        await tester.tap(find.byKey(const ValueKey('map-location-control')));
+        await tester.pump(const Duration(seconds: 2));
+        final recentered = await map.getCameraState();
+        expect(recentered.center.coordinates.lat, closeTo(34.89, .00001));
+        expect(recentered.center.coordinates.lng, closeTo(32.867, .00001));
+        expect(recentered.zoom, closeTo(16.5, .01));
+        expect(session.gpsEnabled, isTrue);
+      }
+      expect(gps.streamActiveDuringFix, isFalse);
       expect(tester.takeException(), isNull);
     },
   );

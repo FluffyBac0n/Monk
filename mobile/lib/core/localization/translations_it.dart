@@ -1,4 +1,9 @@
 const italianTranslations = <String, String>{
+  'Sort': 'Ordina',
+  'Sort by': 'Ordina per',
+  'Nearest to trail': 'Più vicino al sentiero',
+  'Price: low to high': 'Prezzo crescente',
+  'Price: high to low': 'Prezzo decrescente',
   'EUROTREX': 'EUROTREX',
   'Co-funded by the European Union': 'Cofinanziato dall’Unione europea',
   'Republic of Cyprus': 'Repubblica di Cipro',
@@ -26,6 +31,7 @@ const italianTranslations = <String, String>{
   'Crete-E4': 'Crete-E4',
   'Peloponnese-E4': 'Peloponnese-E4',
   'Settings': 'Impostazioni',
+  'Trail direction': 'Direzione del percorso',
   'Reverse': 'Inverti',
   'GPS': 'GPS',
   'Back': 'Indietro',
@@ -312,6 +318,7 @@ const italianTranslations = <String, String>{
   'No elevation data is available.': 'Non sono disponibili dati altimetrici.',
   'Could not download the elevation profile.':
       'Impossibile scaricare il profilo altimetrico.',
+  'Point north': 'Orienta a nord',
   'Zoom out': 'Riduci lo zoom',
   'Zoom in': 'Aumenta lo zoom',
   'Reset elevation view': 'Reimposta la vista altimetrica',

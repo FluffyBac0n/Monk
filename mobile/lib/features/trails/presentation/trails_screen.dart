@@ -14,7 +14,6 @@ import '../../elevation/domain/elevation_profile.dart';
 import '../../elevation/domain/elevation_totals.dart';
 import '../../elevation/presentation/elevation_controller.dart';
 import '../../legal/presentation/legal_disclaimer_screen.dart';
-import '../../settings/presentation/settings_screen.dart';
 import '../../stages/presentation/stages_controller.dart';
 import '../../stages/presentation/stages_screen.dart';
 import '../domain/trail_summary.dart';
@@ -113,16 +112,6 @@ class TrailsScreen extends ConsumerWidget {
                 tooltip: l10n.t('Terms & Conditions'),
                 onPressed: openTerms,
                 icon: const Icon(Icons.policy_outlined),
-              ),
-              IconButton(
-                key: const ValueKey('landing-settings'),
-                tooltip: l10n.t('Settings'),
-                onPressed: () => Navigator.of(context).push<DebugHintReset>(
-                  MaterialPageRoute<DebugHintReset>(
-                    builder: (_) => const SettingsScreen(),
-                  ),
-                ),
-                icon: const Icon(Icons.settings_outlined),
               ),
               const SizedBox(width: 8),
             ],

@@ -134,7 +134,7 @@ void main() {
   for (final controlsOnly in [true, false]) {
     for (final useStage in [false, true]) {
       testWidgets(
-        '${controlsOnly ? 'Map controls' : 'Directions'} / ${useStage ? 'Stage' : 'Accommodation'}: ${controlsOnly ? 'centering and draggable cards' : 'native GPS, walking/driving routes, clear and error states'}',
+        '${controlsOnly ? 'Map controls' : 'Directions'} / ${useStage ? 'Stage' : 'Accommodation'}: ${controlsOnly ? 'compass and draggable cards' : 'native GPS, walking/driving routes, clear and error states'}',
         (tester) async {
           expect(
             mapboxAccessToken.isNotEmpty,
@@ -200,15 +200,19 @@ void main() {
           final mapSize = tester.getSize(find.byType(MapWidget));
           expect(await map.style.isStyleLoaded(), true);
 
-          final fit = find.byKey(const ValueKey('map-fit-trail-control'));
+          final layers = find.byKey(const ValueKey('map-layers-control'));
+          expect(
+            find.byKey(const ValueKey('map-compass-control')),
+            findsNothing,
+          );
           final card = find.byType(DraggableScrollableSheet);
           expect(
-            tester.getRect(fit).bottom,
+            tester.getRect(layers).bottom,
             lessThan(tester.getRect(card).top),
           );
           // WidgetTester pointer events do not pan the native iOS platform view.
           // Deliver its gesture callback, then move the real Mapbox camera to
-          // verify that the Flutter centering button recovers from that state.
+          // verify manual panning and rotation remain available.
           tester.widget<MapWidget>(find.byType(MapWidget)).onScrollListener!(
             MapContentGestureContext(
               touchPosition: ScreenCoordinate(x: 100, y: 100),
@@ -220,36 +224,21 @@ void main() {
             CameraOptions(
               center: Point(coordinates: Position(33, 35)),
               zoom: 15,
+              bearing: 45,
             ),
           );
-          final afterPan = await map.getCameraState();
-          await tester.tap(fit);
-          await tester.pump(const Duration(seconds: 1));
-          for (final coordinate in [
-            Position(32.864, 34.884),
-            Position(32.87, 34.895),
-          ]) {
-            final pixel = await map.pixelForCoordinate(
-              Point(coordinates: coordinate),
-            );
-            expect(pixel.x, inInclusiveRange(0, mapSize.width));
-            expect(
-              pixel.y,
-              inInclusiveRange(
-                0,
-                tester.getRect(card).top -
-                    tester.getRect(find.byType(MapWidget)).top,
-              ),
-            );
+          // Android may report the preceding camera until its render tick.
+          for (var attempt = 0; attempt < 20; attempt++) {
+            await tester.pump(const Duration(milliseconds: 100));
+            final camera = await map.getCameraState();
+            if ((camera.zoom - 15).abs() < .01 &&
+                (camera.bearing - 45).abs() < .01) {
+              break;
+            }
           }
-          final afterFit = await map.getCameraState();
-          expect(
-            (afterFit.center.coordinates.lat - afterPan.center.coordinates.lat)
-                .abs(),
-            greaterThan(0.00001),
-            reason: 'Centering must still move the camera after a map gesture',
-          );
-
+          final afterPan = await map.getCameraState();
+          expect(afterPan.zoom, closeTo(15, .01));
+          expect(afterPan.bearing, closeTo(45, .01));
           final directions = find.byKey(
             const ValueKey('poi-directions-button'),
           );
@@ -282,7 +271,7 @@ void main() {
             await tester.pumpAndSettle();
             expect(directions.hitTestable(), findsOneWidget);
             expect(
-              tester.getRect(fit).bottom,
+              tester.getRect(layers).bottom,
               lessThan(tester.getRect(card).top),
             );
             expect(tester.takeException(), isNull);

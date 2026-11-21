@@ -13,15 +13,17 @@ import '../../map/presentation/map_screen.dart';
 import '../../stages/domain/stage.dart';
 import '../../stages/presentation/stages_controller.dart';
 import '../../trail/presentation/trail_direction_controller.dart';
+import '../../trails/presentation/selected_trail.dart';
+import '../../trails/domain/trail_summary.dart';
 import '../domain/booking_search.dart';
 import '../domain/lodging.dart';
+import '../domain/lodging_sort.dart';
 import 'accommodation_controller.dart';
 import 'lodging_type_icon.dart';
 
 const _ink = Color(0xFF17201B);
 const _sand = Color(0xFFF4F2EC);
 const _yellow = Color(0xFFF2C94C);
-const _stagesRouteName = '/trails/cyprus-e4/stages';
 const _distanceFilterOptionsKm = <double>[0.5, 1, 2, 5];
 
 class AccommodationScreen extends ConsumerStatefulWidget {
@@ -41,15 +43,39 @@ class AccommodationScreen extends ConsumerStatefulWidget {
 
 class _AccommodationScreenState extends ConsumerState<AccommodationScreen> {
   _AccommodationFilters filters = const _AccommodationFilters();
+  LodgingSort sort = LodgingSort.nearestTrail;
+  final _listController = ScrollController();
+
+  @override
+  void dispose() {
+    _listController.dispose();
+    super.dispose();
+  }
 
   Future<void> _openBookingSearch() async {
-    final uri = bookingComSearchUri(
-      stageName: widget.stage.name,
-      currentDate: widget.bookingSearchDate ?? DateTime.now(),
-    );
     var launched = false;
     try {
-      launched = await ref.read(externalUrlLauncherProvider)(uri);
+      final trailId = ref.read(selectedTrailIdProvider);
+      var trail = (ref.read(publishedTrailsProvider).value ?? availableTrails)
+          .where((trail) => trail.id == trailId)
+          .firstOrNull;
+      if (trail == null || trail.country.trim().isEmpty) {
+        trail =
+            (await ref
+                    .read(publishedTrailsProvider.future)
+                    .timeout(const Duration(seconds: 5)))
+                .where((trail) => trail.id == trailId)
+                .firstOrNull;
+      }
+      if (!mounted) return;
+      if (trail != null && trail.country.trim().isNotEmpty) {
+        final uri = bookingComSearchUri(
+          stageName: widget.stage.name,
+          country: trail.country,
+          currentDate: widget.bookingSearchDate ?? DateTime.now(),
+        );
+        launched = await ref.read(externalUrlLauncherProvider)(uri);
+      }
     } on Exception {
       launched = false;
     }
@@ -60,10 +86,57 @@ class _AccommodationScreenState extends ConsumerState<AccommodationScreen> {
     }
   }
 
-  void _backToStages() {
-    Navigator.of(context).popUntil(
-      (route) => route.settings.name == _stagesRouteName || route.isFirst,
+  Future<void> _openSort() async {
+    final selected = await showModalBottomSheet<LodgingSort>(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: _sand,
+      builder: (context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                child: Text(
+                  context.l10n.t('Sort by'),
+                  style: const TextStyle(
+                    color: EurotrexPalette.navy,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              for (final value in LodgingSort.values)
+                ListTile(
+                  key: ValueKey('accommodation-sort-${value.name}'),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  selected: sort == value,
+                  selectedColor: EurotrexPalette.blue,
+                  selectedTileColor: EurotrexPalette.paleBlue,
+                  leading: Icon(
+                    value == LodgingSort.nearestTrail
+                        ? Icons.near_me_outlined
+                        : Icons.euro_rounded,
+                  ),
+                  title: Text(_sortLabel(value, context.l10n)),
+                  trailing: sort == value
+                      ? const Icon(Icons.check_rounded)
+                      : null,
+                  onTap: () => Navigator.pop(context, value),
+                ),
+            ],
+          ),
+        ),
+      ),
     );
+    if (selected == null || !mounted) return;
+    setState(() => sort = selected);
+    if (_listController.hasClients) _listController.jumpTo(0);
   }
 
   void _openMap(int? stageIndex, List<Lodging> lodgings) {
@@ -142,7 +215,8 @@ class _AccommodationScreenState extends ConsumerState<AccommodationScreen> {
       bottomNavigationBar: _AccommodationBottomNavigationBar(
         activeFilterCount: filters.regularActiveCount,
         hasDistanceFilter: filters.maximumDistanceKm != null,
-        onStages: _backToStages,
+        sort: sort,
+        onSort: _openSort,
         onFilter: () => _openFilters(allLodgings),
         onDistanceFilter: () => _openDistanceFilter(formatter),
         onMap: () => _openMap(stageIndex, allLodgings),
@@ -214,9 +288,10 @@ class _AccommodationScreenState extends ConsumerState<AccommodationScreen> {
                       message: l10n.t('Try another nearby stage.'),
                     );
                   }
-                  final filteredItems = items
-                      .where(filters.matches)
-                      .toList(growable: false);
+                  final filteredItems = sortedLodgings(
+                    items.where(filters.matches),
+                    sort,
+                  );
                   if (filteredItems.isEmpty) {
                     return _AccommodationState(
                       key: const ValueKey('accommodation-filter-empty'),
@@ -232,6 +307,7 @@ class _AccommodationScreenState extends ConsumerState<AccommodationScreen> {
                     );
                   }
                   return ListView.separated(
+                    controller: _listController,
                     padding: const EdgeInsets.fromLTRB(14, 0, 14, 28),
                     itemCount: filteredItems.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 10),
@@ -249,6 +325,12 @@ class _AccommodationScreenState extends ConsumerState<AccommodationScreen> {
     );
   }
 }
+
+String _sortLabel(LodgingSort sort, AppLocalizations l10n) => switch (sort) {
+  LodgingSort.nearestTrail => l10n.t('Nearest to trail'),
+  LodgingSort.priceLowToHigh => l10n.t('Price: low to high'),
+  LodgingSort.priceHighToLow => l10n.t('Price: high to low'),
+};
 
 class _BookingComSearchCard extends StatelessWidget {
   const _BookingComSearchCard({required this.stageName, required this.onTap});
@@ -722,7 +804,8 @@ class _AccommodationBottomNavigationBar extends StatelessWidget {
   const _AccommodationBottomNavigationBar({
     required this.activeFilterCount,
     required this.hasDistanceFilter,
-    required this.onStages,
+    required this.sort,
+    required this.onSort,
     required this.onFilter,
     required this.onDistanceFilter,
     required this.onMap,
@@ -731,7 +814,8 @@ class _AccommodationBottomNavigationBar extends StatelessWidget {
 
   final int activeFilterCount;
   final bool hasDistanceFilter;
-  final VoidCallback onStages;
+  final LodgingSort sort;
+  final VoidCallback onSort;
   final VoidCallback onFilter;
   final VoidCallback onDistanceFilter;
   final VoidCallback onMap;
@@ -747,11 +831,13 @@ class _AccommodationBottomNavigationBar extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           _AccommodationBottomAction(
-            key: const ValueKey('accommodation-stages-shortcut'),
-            icon: Icons.hiking_rounded,
-            label: l10n.t('Back to stages'),
-            visibleLabel: l10n.t('Stages'),
-            onTap: onStages,
+            key: const ValueKey('accommodation-sort'),
+            icon: Icons.sort_rounded,
+            label: '${l10n.t('Sort by')}: ${_sortLabel(sort, l10n)}',
+            visibleLabel: l10n.t('Sort'),
+            isActive: sort != LodgingSort.nearestTrail,
+            badgeCount: sort == LodgingSort.nearestTrail ? 0 : 1,
+            onTap: onSort,
           ),
           _AccommodationBottomAction(
             key: const ValueKey('accommodation-filter'),
@@ -1081,7 +1167,10 @@ class _LodgingCard extends ConsumerWidget {
                 facts: facts,
               ),
             ],
-            const SizedBox(height: 8),
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 8),
+              child: Divider(height: 1, color: EurotrexPalette.paleBlue),
+            ),
             Row(
               key: ValueKey('lodging-contact-actions-${lodging.id}'),
               children: [
@@ -1130,7 +1219,7 @@ class _LodgingCard extends ConsumerWidget {
                       foregroundColor: Colors.white,
                       visualDensity: VisualDensity.compact,
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      minimumSize: const Size(0, 36),
+                      minimumSize: const Size(0, 40),
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       shape: const StadiumBorder(),
                       textStyle: const TextStyle(
@@ -1278,7 +1367,7 @@ class _ContactActionButton extends StatelessWidget {
             onTap: onTap,
             borderRadius: BorderRadius.circular(10),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+              constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
               child: IconTheme(
                 data: IconThemeData(color: foreground, size: 19),
                 child: Center(child: icon),
