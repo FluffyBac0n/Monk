@@ -36,8 +36,9 @@ class ElevationController extends AsyncNotifier<List<RoutePoint>> {
 
   Future<void> refresh() async {
     if (ref.read(firebaseReadyProvider)) {
-      ref.invalidate(publishedTrailReleaseProvider);
-      final release = await ref.read(publishedTrailReleaseProvider.future);
+      final release = await ref
+          .read(publishedTrailReleaseProvider.notifier)
+          .refresh();
       if (release != null) {
         state = AsyncData(release.points);
         return;

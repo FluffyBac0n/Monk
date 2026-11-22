@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:eurotrex/features/elevation/domain/route_point.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -83,6 +84,22 @@ void main() {
     }
   }
 
+  test('cancelled background sync cannot restore deleted trail data', () async {
+    final fs = FakeFirebaseFirestore();
+    final repository = TrailReleaseRepository(database, fs);
+    await seed(fs, 'first');
+    await repository.sync('test');
+    await seed(fs, 'new');
+    final pending = repository.sync('test');
+    repository.cancelPending('test');
+    await database.deleteTrailData('test');
+    expect(await pending, isNull);
+    expect(await database.readRoutePoints('test'), isEmpty);
+    expect((await database.readSettings())['trailRelease:test'], isNull);
+    // Cancellation only affects the old request; an explicit download works.
+    expect((await repository.sync('test'))!.releaseId, 'new');
+  });
+
   test(
     'complete releases activate together, failed downloads preserve old data and rollback restores',
     () async {
@@ -107,6 +124,45 @@ void main() {
       expect(await database.readStages('test'), hasLength(2));
     },
   );
+  test(
+    'large batched release writes roll back every batch on a late failure',
+    () async {
+      final fs = FakeFirebaseFirestore();
+      final repository = TrailReleaseRepository(database, fs);
+      await seed(fs, 'original');
+      final original = (await repository.sync('test'))!;
+      final points = List.generate(
+        1001,
+        (i) => RoutePoint(
+          pointIndex: i,
+          lat: 35,
+          lng: 33 + i / 100000,
+          altitudeM: 100,
+          distanceKm: i / 1000,
+          reverseDistanceKm: (1000 - i) / 1000,
+        ),
+      );
+      await database.replaceTrailRelease(
+        'test',
+        'large',
+        points,
+        original.stages,
+        metadata: {'verificationSchema': 1},
+      );
+      expect((await repository.loadCached('test'))!.points, hasLength(1001));
+      final broken = [...points];
+      broken[1000] = points[0]; // Duplicate key in the third batch.
+      await expectLater(
+        database.replaceTrailRelease('test', 'broken', broken, original.stages),
+        throwsA(anything),
+      );
+      final cached = (await repository.loadCached('test'))!;
+      expect(cached.releaseId, 'large');
+      expect(cached.points, hasLength(1001));
+      expect(cached.points.last.pointIndex, 1000);
+    },
+  );
+
   test(
     'release decoding rejects missing, reordered and invalid coordinates',
     () {

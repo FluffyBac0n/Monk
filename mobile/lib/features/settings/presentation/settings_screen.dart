@@ -1,3 +1,4 @@
+import '../../../core/database/trail_release_repository.dart';
 import '../../trail/presentation/trail_direction_controller.dart';
 import '../../trails/presentation/selected_trail.dart';
 import 'dart:convert';
@@ -931,6 +932,7 @@ Future<void> _confirmDeleteTrailData(
   final metadataController = ref.read(trailDataLastUpdatedProvider.notifier);
 
   try {
+    ref.read(publishedTrailReleaseProvider.notifier).cancelPending();
     await database.deleteTrailData(ref.read(selectedTrailIdProvider));
     stagesController.clearOfflineState();
     elevationController.clearOfflineState();

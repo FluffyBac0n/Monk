@@ -1,3 +1,4 @@
+import '../../../core/performance/last_value_cache.dart';
 import '../../settings/presentation/settings_screen.dart';
 import '../../trails/presentation/selected_trail.dart';
 import '../../reports/presentation/report_screen.dart';
@@ -348,7 +349,54 @@ class StagesScreen extends ConsumerStatefulWidget {
   ConsumerState<StagesScreen> createState() => _StagesScreenState();
 }
 
+class _StageTimelineData {
+  _StageTimelineData(
+    List<TrailStage> stages,
+    TrailDirection direction,
+    List<TrailExcursion> sourceExcursions,
+    List<TrailDetour> sourceDetours,
+  ) : ordered = direction.isReversed
+          ? stages.reversed.toList(growable: false)
+          : stages {
+    for (var i = 0; i < ordered.length; i++) {
+      indexById[ordered[i].id] = i;
+    }
+    for (final excursion in sourceExcursions) {
+      if (excursion.anchorStageId case final id?) {
+        excursions.putIfAbsent(id, () => []).add(excursion);
+      }
+    }
+    for (final detour in sourceDetours) {
+      for (final id in detour.affectedStageIds) {
+        detours.putIfAbsent(id, () => []).add(detour);
+      }
+      final span = _detourTimelineSpan(
+        detour: detour,
+        orderedStages: ordered,
+        direction: direction,
+      );
+      if (span != null) spans.add(span);
+    }
+  }
+  final List<TrailStage> ordered;
+  final indexById = <String, int>{};
+  final excursions = <String, List<TrailExcursion>>{};
+  final detours = <String, List<TrailDetour>>{};
+  final spans = <_DetourTimelineSpan>[];
+}
+
 class _StagesScreenState extends ConsumerState<StagesScreen> {
+  final _timelineData =
+      LastValueCache<
+        (
+          List<TrailStage>,
+          TrailDirection,
+          List<TrailExcursion>,
+          List<TrailDetour>,
+        ),
+        _StageTimelineData
+      >();
+
   final ScrollController scrollController = ScrollController();
   final Map<String, GlobalKey> _stageRowKeys = {};
   Set<String> selectedServices = {};
@@ -910,25 +958,24 @@ class _StagesScreenState extends ConsumerState<StagesScreen> {
             stages.when(
               skipLoadingOnRefresh: true,
               data: (items) {
-                final excursionsByStageId = <String, List<TrailExcursion>>{};
-                for (final excursion
-                    in excursions.value ?? const <TrailExcursion>[]) {
-                  final stageId = excursion.anchorStageId;
-                  if (stageId == null) continue;
-                  excursionsByStageId
-                      .putIfAbsent(stageId, () => [])
-                      .add(excursion);
-                }
-                final detoursByStageId = <String, List<TrailDetour>>{};
                 final trailDetours = detours.value ?? const <TrailDetour>[];
-                for (final detour in trailDetours) {
-                  for (final stageId in detour.affectedStageIds) {
-                    detoursByStageId.putIfAbsent(stageId, () => []).add(detour);
-                  }
-                }
-                final orderedItems = direction.isReversed
-                    ? items.reversed.toList(growable: false)
-                    : items;
+                final data = _timelineData.get(
+                  (
+                    items,
+                    direction,
+                    excursions.value ?? const <TrailExcursion>[],
+                    trailDetours,
+                  ),
+                  () => _StageTimelineData(
+                    items,
+                    direction,
+                    excursions.value ?? const <TrailExcursion>[],
+                    trailDetours,
+                  ),
+                );
+                final excursionsByStageId = data.excursions;
+                final detoursByStageId = data.detours;
+                final orderedItems = data.ordered;
                 final filteredItems = selectedServices.isEmpty
                     ? orderedItems
                     : [
@@ -957,33 +1004,25 @@ class _StagesScreenState extends ConsumerState<StagesScreen> {
                     _hasSeenStageMetricsHint == false &&
                     _hasSeenStageDetailsHint == true) {
                   for (final candidate in filteredItems) {
-                    final candidateIndex = orderedItems.indexWhere(
-                      (stage) => stage.id == candidate.id,
-                    );
+                    final candidateIndex = data.indexById[candidate.id] ?? -1;
                     if (candidateIndex > 0) {
                       metricsHintStageId = candidate.id;
                       break;
                     }
                   }
                 }
-                final timelineRows = <Widget>[];
+                final timelineRows = <WidgetBuilder>[];
                 final suppressedBranchDetoursByStageId =
                     <String, Set<String>>{};
                 var timelineIndex = 0;
                 while (timelineIndex < filteredItems.length) {
-                  final currentStage = filteredItems[timelineIndex];
-                  final currentOrderedIndex = orderedItems.indexWhere(
-                    (candidate) => candidate.id == currentStage.id,
-                  );
+                  final rowIndex = timelineIndex;
+                  final currentStage = filteredItems[rowIndex];
+                  final currentOrderedIndex =
+                      data.indexById[currentStage.id] ?? -1;
                   _DetourTimelineSpan? choiceSpan;
-                  for (final detour in trailDetours) {
-                    final span = _detourTimelineSpan(
-                      detour: detour,
-                      orderedStages: orderedItems,
-                      direction: direction,
-                    );
-                    if (span == null ||
-                        span.entry.rowIndex != currentOrderedIndex ||
+                  for (final span in data.spans) {
+                    if (span.entry.rowIndex != currentOrderedIndex ||
                         span.exit.rowIndex - span.entry.rowIndex < 2) {
                       continue;
                     }
@@ -1028,10 +1067,10 @@ class _StagesScreenState extends ConsumerState<StagesScreen> {
                           .add(span.detour.id);
                     }
                     timelineRows.add(
-                      _buildStageTimelineRow(
+                      (context) => _buildStageTimelineRow(
                         context: context,
                         stage: currentStage,
-                        filteredIndex: timelineIndex,
+                        filteredIndex: rowIndex,
                         filteredItems: filteredItems,
                         orderedItems: orderedItems,
                         connectsFirstFilteredStageToWaymark:
@@ -1052,7 +1091,7 @@ class _StagesScreenState extends ConsumerState<StagesScreen> {
                       ),
                     );
                     timelineRows.add(
-                      _DetourRouteChoicePanel(
+                      (context) => _DetourRouteChoicePanel(
                         detour: span.detour,
                         mainStages: bypassedStages,
                         orderedStages: orderedItems,
@@ -1087,10 +1126,10 @@ class _StagesScreenState extends ConsumerState<StagesScreen> {
                       suppressedBranchDetoursByStageId[currentStage.id] ??
                       const <String>{};
                   timelineRows.add(
-                    _buildStageTimelineRow(
+                    (context) => _buildStageTimelineRow(
                       context: context,
                       stage: currentStage,
-                      filteredIndex: timelineIndex,
+                      filteredIndex: rowIndex,
                       filteredItems: filteredItems,
                       orderedItems: orderedItems,
                       connectsFirstFilteredStageToWaymark:
@@ -1142,7 +1181,9 @@ class _StagesScreenState extends ConsumerState<StagesScreen> {
                         sliver: SliverList.builder(
                           itemCount: timelineRows.length + 1,
                           itemBuilder: (context, index) {
-                            if (index > 0) return timelineRows[index - 1];
+                            if (index > 0) {
+                              return timelineRows[index - 1](context);
+                            }
                             return _TrailTimelineWaymark(
                               shouldPulse: _hasSeenTrailInformation == false,
                               connectsToTimeline:
@@ -1199,6 +1240,7 @@ class _StageBottomNavigationBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return EurotrexChromeTheme.navigationBar(
+      height: EurotrexChromeTheme.navigationHeight(context),
       surfaceKey: const ValueKey('stage-bottom-navigation'),
       contentKey: const ValueKey('stage-bottom-navigation-size'),
       child: Row(
@@ -1350,19 +1392,22 @@ class _StageBottomAction extends StatelessWidget {
                   const SizedBox(height: 1),
                   SizedBox(
                     width: double.infinity,
-                    height: 11,
+                    height: EurotrexChromeTheme.navigationLabelHeight(context),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 3),
-                      child: Text(
-                        visibleLabel,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: foreground,
-                          fontSize: 9,
-                          fontWeight: FontWeight.w700,
-                          height: 1,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          visibleLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: foreground,
+                            fontSize: 9,
+                            fontWeight: FontWeight.w700,
+                            height: 1,
+                          ),
                         ),
                       ),
                     ),
@@ -3665,12 +3710,9 @@ class _StageDetailScreenState extends ConsumerState<StageDetailScreen>
     if (_isOpeningAccommodation) return;
     final selectedStage = stage;
     setState(() => _isOpeningAccommodation = true);
-    List<Lodging>? availableLodgings;
     var loadFailed = false;
     try {
-      availableLodgings = await ref.read(
-        lodgingsForStageProvider(selectedStage.id).future,
-      );
+      await ref.read(lodgingsForStageProvider(selectedStage.id).future);
     } catch (_) {
       loadFailed = true;
     } finally {
@@ -3680,12 +3722,6 @@ class _StageDetailScreenState extends ConsumerState<StageDetailScreen>
     if (loadFailed) {
       await _showAccommodationMessage(
         'Accommodation information is currently unavailable.',
-      );
-      return;
-    }
-    if (availableLodgings == null || availableLodgings.isEmpty) {
-      await _showAccommodationMessage(
-        'No accommodation is listed for this stage.',
       );
       return;
     }
@@ -3845,7 +3881,7 @@ class _StageDetailScreenState extends ConsumerState<StageDetailScreen>
         isLoadingAccommodation: lodgings.isLoading || _isOpeningAccommodation,
         accommodationCount: lodgingCount,
         onStages: _backToStages,
-        onAccommodation: lodgingCount > 0 ? _openAccommodation : null,
+        onAccommodation: _openAccommodation,
         onGps: _toggleGpsLocation,
         onMap: () => _openMap(
           lodgings: mappedLodgings,
@@ -4301,6 +4337,7 @@ class _StageDetailBottomNavigationBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return EurotrexChromeTheme.navigationBar(
+      height: EurotrexChromeTheme.navigationHeight(context),
       surfaceKey: const ValueKey('stage-detail-bottom-navigation'),
       contentKey: const ValueKey('stage-detail-bottom-navigation-size'),
       child: Row(
@@ -4318,11 +4355,7 @@ class _StageDetailBottomNavigationBar extends StatelessWidget {
             icon: isLoadingAccommodation
                 ? Icons.hourglass_top_rounded
                 : Icons.hotel_outlined,
-            label: l10n.t(
-              !isLoadingAccommodation && accommodationCount == 0
-                  ? 'No accommodation is listed for this stage.'
-                  : 'Accommodation',
-            ),
+            label: l10n.t('Accommodation'),
             visibleLabel: l10n.t('Lodgings'),
             badgeCount: accommodationCount,
             onTap: isLoadingAccommodation ? null : onAccommodation,

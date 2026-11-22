@@ -36,17 +36,24 @@ class ReportDraft {
   bool locationConfirmed;
   List<String> photos;
   bool get editable => state == 'draft';
-  bool get valid =>
-      description.trim().isNotEmpty &&
-      description.trim().length <= 500 &&
+  bool get hasValidDescription =>
+      description.trim().isNotEmpty && description.trim().length <= 500;
+  bool get hasValidLocation =>
       latitude != null &&
       longitude != null &&
-      locationConfirmed &&
-      photos.length <= 3 &&
+      latitude!.isFinite &&
+      longitude!.isFinite &&
       latitude!.abs() <= 90 &&
-      longitude!.abs() <= 180 &&
-      (contactEmail.trim().isEmpty ||
-          RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(contactEmail.trim()));
+      longitude!.abs() <= 180;
+  bool get hasValidEmail =>
+      contactEmail.trim().isEmpty ||
+      RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(contactEmail.trim());
+  bool get valid =>
+      hasValidDescription &&
+      hasValidLocation &&
+      hasValidEmail &&
+      locationConfirmed &&
+      photos.length <= 3;
   Map<String, dynamic> toJson() => {
     'id': id,
     'trailId': trailId,

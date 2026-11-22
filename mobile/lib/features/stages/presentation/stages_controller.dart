@@ -49,8 +49,9 @@ class StagesController extends AsyncNotifier<List<TrailStage>> {
 
   Future<void> sync() async {
     if (ref.read(firebaseReadyProvider)) {
-      ref.invalidate(publishedTrailReleaseProvider);
-      final release = await ref.read(publishedTrailReleaseProvider.future);
+      final release = await ref
+          .read(publishedTrailReleaseProvider.notifier)
+          .refresh();
       if (release != null) {
         state = AsyncData(release.stages);
         return;

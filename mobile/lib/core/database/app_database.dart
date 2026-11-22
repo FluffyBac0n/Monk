@@ -70,18 +70,55 @@ class AppDatabase {
       whereArgs: [trailId],
       orderBy: 'point_index ASC',
     );
-    return rows
-        .map(
-          (row) => RoutePoint(
-            pointIndex: row['point_index']! as int,
-            lat: (row['lat']! as num).toDouble(),
-            lng: (row['lng']! as num).toDouble(),
-            altitudeM: (row['altitude_m']! as num).toDouble(),
-            distanceKm: (row['distance_km']! as num).toDouble(),
-            reverseDistanceKm: (row['reverse_distance_km']! as num).toDouble(),
-          ),
-        )
-        .toList(growable: false);
+    return rows.map(_routePointFromRow).toList(growable: false);
+  }
+
+  static RoutePoint _routePointFromRow(Map<String, Object?> row) => RoutePoint(
+    pointIndex: row['point_index']! as int,
+    lat: (row['lat']! as num).toDouble(),
+    lng: (row['lng']! as num).toDouble(),
+    altitudeM: (row['altitude_m']! as num).toDouble(),
+    distanceKm: (row['distance_km']! as num).toDouble(),
+    reverseDistanceKm: (row['reverse_distance_km']! as num).toDouble(),
+  );
+
+  /// Read identity, geometry and stages from one consistent database snapshot.
+  Future<
+    ({
+      Map<String, String> settings,
+      List<RoutePoint> points,
+      List<TrailStage> stages,
+    })
+  >
+  readTrailSnapshot(String trailId) async {
+    final db = await database;
+    return db.transaction((txn) async {
+      final settingsRows = await txn.query(
+        'app_settings',
+        where: 'key IN (?, ?)',
+        whereArgs: ['trailRelease:$trailId', 'trailReleaseMeta:$trailId'],
+      );
+      final points = await txn.query(
+        'route_points',
+        where: 'trail_id = ?',
+        whereArgs: [trailId],
+        orderBy: 'point_index ASC',
+      );
+      final stages = await txn.query(
+        'stages',
+        where: 'trail_id = ?',
+        whereArgs: [trailId],
+        orderBy: 'sequence DESC',
+      );
+      return (
+        settings: {
+          for (final row in settingsRows)
+            row['key']! as String: row['value']! as String,
+        },
+        points: points.map(_routePointFromRow).toList(growable: false),
+        stages: stages.map(_fromRow).toList(growable: false),
+      );
+    });
   }
 
   Future<void> replaceRoutePoints(
@@ -199,27 +236,37 @@ class AppDatabase {
     List<RoutePoint> points,
     List<TrailStage> stages, {
     Map<String, Object?> metadata = const {},
+    bool Function()? shouldWrite,
   }) async {
     final db = await database;
     await db.transaction((txn) async {
+      // Recheck after acquiring the transaction: deletion may have queued first.
+      if (shouldWrite != null && !shouldWrite()) return;
       await txn.delete(
         'route_points',
         where: 'trail_id = ?',
         whereArgs: [trailId],
       );
       await txn.delete('stages', where: 'trail_id = ?', whereArgs: [trailId]);
-      final batch = txn.batch();
-      for (final p in points) {
-        batch.insert('route_points', {
-          'trail_id': trailId,
-          'point_index': p.pointIndex,
-          'lat': p.lat,
-          'lng': p.lng,
-          'altitude_m': p.altitudeM,
-          'distance_km': p.distanceKm,
-          'reverse_distance_km': p.reverseDistanceKm,
-        });
+      // Bound platform-channel payloads while retaining one atomic transaction.
+      for (var start = 0; start < points.length; start += 500) {
+        final batch = txn.batch();
+        final end = (start + 500).clamp(0, points.length);
+        for (var index = start; index < end; index++) {
+          final p = points[index];
+          batch.insert('route_points', {
+            'trail_id': trailId,
+            'point_index': p.pointIndex,
+            'lat': p.lat,
+            'lng': p.lng,
+            'altitude_m': p.altitudeM,
+            'distance_km': p.distanceKm,
+            'reverse_distance_km': p.reverseDistanceKm,
+          });
+        }
+        await batch.commit(noResult: true);
       }
+      final batch = txn.batch();
       for (final s in stages) {
         batch.insert('stages', encodeTrailStageRow(trailId, s));
       }

@@ -1,3 +1,6 @@
+import '../../accommodation/presentation/lodging_preferences.dart';
+import '../../accommodation/presentation/lodging_bookmark_button.dart';
+import '../../accommodation/presentation/lodging_map_filter_chip.dart';
 import '../../trails/presentation/selected_trail.dart';
 import '../../reports/data/trail_issues.dart';
 import '../../reports/presentation/trail_issue_sheet.dart';
@@ -44,6 +47,7 @@ import 'poi_directions_card.dart';
 import '../domain/offline_map_state.dart';
 import '../domain/map_camera_intent.dart';
 import '../domain/map_location_context.dart';
+import '../domain/map_location_worker.dart';
 import 'map_flag_marker.dart';
 import 'offline_map_controller.dart';
 import 'map_background_sheet.dart';
@@ -236,6 +240,7 @@ List<int> mapVisibleIntermediateStageIndexes({
 
 class MapScreen extends ConsumerWidget {
   const MapScreen({
+    this.lodgingFilterStageId,
     this.initialStageIndex,
     this.initialLodging,
     this.initialLodgings = const [],
@@ -249,6 +254,7 @@ class MapScreen extends ConsumerWidget {
   }) : assert(initialStageIndex == null || initialLodging == null),
        assert(initialLodging == null || initialLodgings.length == 0);
 
+  final String? lodgingFilterStageId;
   final int? initialStageIndex;
   final Lodging? initialLodging;
   final List<Lodging> initialLodgings;
@@ -339,6 +345,7 @@ class MapScreen extends ConsumerWidget {
                       stages: stages,
                       direction: direction,
                       formatter: formatter,
+                      lodgingFilterStageId: lodgingFilterStageId,
                       initialStageIndex: initialStageIndex,
                       initialLodging: initialLodging,
                       initialLodgings: initialLodgings,
@@ -647,6 +654,7 @@ class _RouteMap extends ConsumerStatefulWidget {
     required this.stages,
     required this.direction,
     required this.formatter,
+    required this.lodgingFilterStageId,
     required this.initialStageIndex,
     required this.initialLodging,
     required this.initialLodgings,
@@ -662,6 +670,7 @@ class _RouteMap extends ConsumerStatefulWidget {
   final List<TrailStage> stages;
   final TrailDirection direction;
   final MeasurementFormatter formatter;
+  final String? lodgingFilterStageId;
   final int? initialStageIndex;
   final Lodging? initialLodging;
   final List<Lodging> initialLodgings;
@@ -696,6 +705,14 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
   Cancelable? _endpointTapListener;
   final Map<String, int> _endpointIndexByAnnotation = {};
   PointAnnotationManager? _stageManager;
+  final _stageAnnotations = <int, PointAnnotation>{};
+  PointAnnotation? _selectedStageAnnotation;
+  Future<void> _stageRender = Future.value();
+  Future<void> _lodgingRender = Future.value();
+  final _lodgingAnnotations = <int, PointAnnotation>{};
+  List<Lodging>? _renderedLodgings;
+  CircleAnnotation? _lodgingSelectionAnnotation;
+  int? _renderedLodgingSelection;
   PointAnnotationManager? _selectedStageManager;
   Cancelable? _selectedStageTapListener;
   Cancelable? _stageTapListener;
@@ -722,6 +739,7 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
   final _cameraIntent = MapCameraIntent();
   int _gpsRequestGeneration = 0;
   StreamSubscription<geo.Position>? _positionSubscription;
+  MapLocationWorker? _locationWorker;
   int? _gpsNearestStageIndex;
   double? _gpsDistanceFromTrailM;
   bool _stagesVisible = false;
@@ -745,6 +763,7 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
   Size? _lastMapSize;
   int _stageSheetGeneration = 0;
   int _stageAnimationGeneration = 0;
+  bool _stageEntranceActive = false;
   int _lodgingAnimationGeneration = 0;
   double _currentZoom = 7;
   int _currentStageVisibilityStride = mapStageVisibilityStride(7);
@@ -768,6 +787,7 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
     _restoreDetours = _session.detoursVisible;
     final savedCamera = _session.camera;
     _openAtLocation =
+        widget.lodgingFilterStageId == null &&
         widget.initialStageIndex == null &&
         widget.initialLodging == null &&
         widget.initialLodgings.isEmpty &&
@@ -812,6 +832,7 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
     _excursionTapListener?.cancel();
     _detourTapListener?.cancel();
     _positionSubscription?.cancel();
+    _locationWorker?.dispose();
     _map?.removeInteraction(_routeTapInteractionId);
     super.dispose();
   }
@@ -930,10 +951,8 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
       await _showInitialLodging(initialLodging!);
       return;
     }
-    final initialLodgings = widget.initialLodgings
-        .where((lodging) => lodging.location != null)
-        .toList(growable: false);
-    if (initialLodgings.isNotEmpty) {
+    final initialLodgings = _scopedLodgings(widget.initialLodgings);
+    if (initialLodgings.isNotEmpty || widget.lodgingFilterStageId != null) {
       await _showInitialLodgings(initialLodgings);
     }
     final initialIndex = widget.initialStageIndex;
@@ -952,7 +971,10 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
           detours: initialDetours,
         );
       }
-      await _selectStage(initialIndex);
+      // A pan/zoom while annotations load takes priority over initial focus.
+      if (_cameraIntent.initialRequest != null) {
+        await _selectStage(initialIndex);
+      }
     } else {
       if (!_restoringCamera) await _fitRoute();
       // Explicit stage/lodging/planned-route views keep their intended target.
@@ -965,9 +987,9 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
 
   Future<void> _showInitialLodgings(List<Lodging> lodgings) async {
     final map = _map;
-    if (map == null || lodgings.isEmpty) return;
+    if (map == null) return;
     setState(() {
-      _mappedLodgings = lodgings;
+      _mappedLodgings = _scopedLodgings(lodgings);
       _lodgingsVisible = true;
       _session.lodgingsVisible = true;
       _lodgingsLoaded = false;
@@ -1359,24 +1381,47 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
     ]);
   }
 
-  Future<void> _drawStages(MapboxMap map, {bool animate = false}) async {
-    final animationGeneration = ++_stageAnimationGeneration;
+  Future<void> _drawStages(
+    MapboxMap map, {
+    bool animate = false,
+    bool reset = false,
+  }) {
+    final generation = ++_stageAnimationGeneration;
+    final work = _stageRender.then((_) async {
+      if (!mounted) return;
+      if (reset) {
+        _stageTapListener?.cancel();
+        _selectedStageTapListener?.cancel();
+        _stageTapListener = null;
+        _selectedStageTapListener = null;
+        if (_stageManager case final manager?) {
+          await map.annotations.removeAnnotationManager(manager);
+        }
+        if (_selectedStageManager case final manager?) {
+          await map.annotations.removeAnnotationManager(manager);
+        }
+        _stageManager = null;
+        _selectedStageManager = null;
+        _selectedStageAnnotation = null;
+        _stageAnnotations.clear();
+        _stageIndexByAnnotation.clear();
+      }
+      await _updateStages(
+        map,
+        animate: animate,
+        animationGeneration: generation,
+      );
+    });
+    _stageRender = work.catchError((Object _) {});
+    return work;
+  }
+
+  Future<void> _updateStages(
+    MapboxMap map, {
+    required bool animate,
+    required int animationGeneration,
+  }) async {
     final shouldAnimate = animate && !MediaQuery.disableAnimationsOf(context);
-    _stageTapListener?.cancel();
-    _selectedStageTapListener?.cancel();
-    _stageTapListener = null;
-    _selectedStageTapListener = null;
-    final previousSelected = _selectedStageManager;
-    _selectedStageManager = null;
-    if (previousSelected != null) {
-      await map.annotations.removeAnnotationManager(previousSelected);
-    }
-    final previousManager = _stageManager;
-    if (previousManager != null) {
-      await map.annotations.removeAnnotationManager(previousManager);
-    }
-    _stageManager = null;
-    _stageIndexByAnnotation.clear();
     final locatedStages = _locatedStages();
     if (locatedStages.isEmpty) return;
     final endpointIndexes = mapStageEndpointIndexes(
@@ -1411,16 +1456,51 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
               item.index != _selectedStageIndex,
         )
         .toList(growable: false);
-    if (displayedStages.isEmpty && selected == null) return;
 
     final stageIcon = await mapStagePinImage();
-    final manager = await map.annotations.createPointAnnotationManager();
-    _stageManager = manager;
-    await manager.setIconAllowOverlap(false);
-    await manager.setIconIgnorePlacement(false);
-    await manager.setTextAllowOverlap(false);
-    await manager.setTextIgnorePlacement(false);
+    var manager = _stageManager;
+    if (manager == null) {
+      manager = await map.annotations.createPointAnnotationManager();
+      _stageManager = manager;
+      await manager.setIconAllowOverlap(false);
+      await manager.setIconIgnorePlacement(false);
+      await manager.setTextAllowOverlap(false);
+      await manager.setTextIgnorePlacement(false);
+      _stageTapListener = manager.tapEvents(
+        onTap: (annotation) {
+          final index = _stageIndexByAnnotation[annotation.id];
+          if (index == null || !mounted) return;
+          _recordAnnotationTap();
+          _selectStage(index);
+        },
+      );
+    }
+    final wanted = displayedStages.map((item) => item.index).toSet();
+    final removed = _stageAnnotations.keys
+        .where((index) => !wanted.contains(index))
+        .toList();
+    if (removed.isNotEmpty) {
+      await manager.deleteMulti([
+        for (final index in removed) _stageAnnotations[index]!,
+      ]);
+      for (final index in removed) {
+        _stageIndexByAnnotation.remove(_stageAnnotations.remove(index)!.id);
+      }
+    }
+    final added = displayedStages
+        .where((item) => !_stageAnnotations.containsKey(item.index))
+        .toList();
+    if (!shouldAnimate && _stageEntranceActive) {
+      await Future.wait([
+        manager.setIconTranslate([0, 0]),
+        manager.setIconOpacity(1),
+        manager.setTextTranslate([0, 0]),
+        manager.setTextOpacity(1),
+      ]);
+      _stageEntranceActive = false;
+    }
     if (shouldAnimate) {
+      _stageEntranceActive = true;
       await Future.wait([
         manager.setIconTranslateAnchor(IconTranslateAnchor.VIEWPORT),
         manager.setIconTranslate([0, -_stageDropDistance]),
@@ -1430,70 +1510,89 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
         manager.setTextOpacity(0),
       ]);
     }
-    final annotations = await manager.createMulti([
-      for (final item in displayedStages)
-        PointAnnotationOptions(
-          geometry: Point(
-            coordinates: Position(item.point.lng, item.point.lat),
+    if (added.isNotEmpty) {
+      final annotations = await manager.createMulti([
+        for (final item in added)
+          PointAnnotationOptions(
+            geometry: Point(
+              coordinates: Position(item.point.lng, item.point.lat),
+            ),
+            image: stageIcon,
+            iconAnchor: IconAnchor.BOTTOM,
+            iconSize: 1.0,
+            symbolSortKey: 1,
+            customData: {'stageIndex': item.index, 'name': item.stage.name},
           ),
-          image: stageIcon,
-          iconAnchor: IconAnchor.BOTTOM,
-          iconSize: 1.0,
-          symbolSortKey: item.index == _selectedStageIndex ? 2 : 1,
-          customData: {'stageIndex': item.index, 'name': item.stage.name},
-        ),
-    ]);
-
-    for (var index = 0; index < annotations.length; index++) {
-      final annotation = annotations[index];
-      if (annotation != null) {
-        _stageIndexByAnnotation[annotation.id] = displayedStages[index].index;
+      ]);
+      for (var i = 0; i < annotations.length; i++) {
+        if (annotations[i] case final annotation?) {
+          _stageAnnotations[added[i].index] = annotation;
+          _stageIndexByAnnotation[annotation.id] = added[i].index;
+        }
       }
     }
-    _stageTapListener = manager.tapEvents(
-      onTap: (annotation) {
-        final stageIndex = _stageIndexByAnnotation[annotation.id];
-        if (stageIndex == null || !mounted) return;
-        _recordAnnotationTap();
-        _selectStage(stageIndex);
-      },
-    );
-    // Keep the enlarged selected pin visible when zooming out. Other stage
-    // pins still use progressive decluttering.
+    // Selection has its own always-visible layer; only this pin changes.
     if (selected != null && displayedStageIndexes.contains(selected.index)) {
-      final selectedManager = await map.annotations
-          .createPointAnnotationManager();
-      _selectedStageManager = selectedManager;
-      await selectedManager.setIconAllowOverlap(true);
-      await selectedManager.setIconIgnorePlacement(true);
-      await selectedManager.create(
-        PointAnnotationOptions(
-          geometry: Point(
-            coordinates: Position(selected.point.lng, selected.point.lat),
-          ),
-          image: stageIcon,
-          iconAnchor: IconAnchor.BOTTOM,
-          iconSize: 1.25,
-          customData: {
-            'stageIndex': selected.index,
-            'name': selected.stage.name,
+      var selectedManager = _selectedStageManager;
+      if (selectedManager == null) {
+        selectedManager = await map.annotations.createPointAnnotationManager();
+        _selectedStageManager = selectedManager;
+        await selectedManager.setIconAllowOverlap(true);
+        await selectedManager.setIconIgnorePlacement(true);
+        _selectedStageTapListener = selectedManager.tapEvents(
+          onTap: (_) {
+            final index = _selectedStageIndex;
+            if (!mounted || index == null) return;
+            _recordAnnotationTap();
+            _selectStage(index);
           },
-        ),
+        );
+      }
+      final geometry = Point(
+        coordinates: Position(selected.point.lng, selected.point.lat),
       );
-      _selectedStageTapListener = selectedManager.tapEvents(
-        onTap: (_) {
-          if (!mounted) return;
-          _recordAnnotationTap();
-          _selectStage(selected.index);
-        },
-      );
+      final annotation = _selectedStageAnnotation;
+      if (annotation == null) {
+        _selectedStageAnnotation = await selectedManager.create(
+          PointAnnotationOptions(
+            geometry: geometry,
+            image: stageIcon,
+            iconAnchor: IconAnchor.BOTTOM,
+            iconSize: 1.25,
+            customData: {
+              'stageIndex': selected.index,
+              'name': selected.stage.name,
+            },
+          ),
+        );
+      } else if (annotation.geometry.coordinates != geometry.coordinates) {
+        annotation.geometry = geometry;
+        annotation.customData = {
+          'stageIndex': selected.index,
+          'name': selected.stage.name,
+        };
+        await selectedManager.update(annotation);
+      }
+    } else if (_selectedStageAnnotation case final annotation?) {
+      await _selectedStageManager?.delete(annotation);
+      _selectedStageAnnotation = null;
     }
     if (shouldAnimate) {
       await _animateStageEntrance(manager, animationGeneration);
+      if (animationGeneration == _stageAnimationGeneration) {
+        _stageEntranceActive = false;
+      }
     }
   }
 
-  Future<void> _removeLodgingAnnotations(MapboxMap map) async {
+  Future<void> _removeLodgingAnnotations(MapboxMap map) {
+    _lodgingAnimationGeneration++;
+    final work = _lodgingRender.then((_) => _clearLodgingAnnotations(map));
+    _lodgingRender = work.catchError((Object _) {});
+    return work;
+  }
+
+  Future<void> _clearLodgingAnnotations(MapboxMap map) async {
     _lodgingAnimationGeneration++;
     _lodgingTapListener?.cancel();
     _lodgingTapListener = null;
@@ -1502,6 +1601,10 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
     _lodgingManager = null;
     _lodgingSelectionManager = null;
     _lodgingIndexByAnnotation.clear();
+    _lodgingAnnotations.clear();
+    _renderedLodgings = null;
+    _lodgingSelectionAnnotation = null;
+    _renderedLodgingSelection = null;
     if (previousManager != null) {
       await map.annotations.removeAnnotationManager(previousManager);
     }
@@ -1510,52 +1613,57 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
     }
   }
 
-  Future<void> _drawLodgings(MapboxMap map, {bool animate = false}) async {
+  Future<void> _drawLodgings(
+    MapboxMap map, {
+    bool animate = false,
+    bool reset = false,
+  }) {
+    final work = _lodgingRender.then((_) async {
+      if (!mounted) return;
+      await _updateLodgings(map, animate: animate, reset: reset);
+    });
+    _lodgingRender = work.catchError((Object _) {});
+    return work;
+  }
+
+  Future<void> _updateLodgings(
+    MapboxMap map, {
+    required bool animate,
+    required bool reset,
+  }) async {
+    if (!reset &&
+        _lodgingManager != null &&
+        identical(_renderedLodgings, _mappedLodgings) &&
+        _lodgingsVisible) {
+      for (final index in {
+        _renderedLodgingSelection,
+        _selectedLodgingIndex,
+      }.whereType<int>()) {
+        final annotation = _lodgingAnnotations[index];
+        if (annotation == null) continue;
+        final size = index == _selectedLodgingIndex ? 1.55 : 1.4;
+        if (annotation.iconSize != size) {
+          annotation.iconSize = size;
+          annotation.symbolSortKey = index == _selectedLodgingIndex ? 2 : 1;
+          await _lodgingManager!.update(annotation);
+        }
+      }
+      await _updateLodgingSelection(map);
+      _renderedLodgingSelection = _selectedLodgingIndex;
+      return;
+    }
     final animationsDisabled = MediaQuery.disableAnimationsOf(context);
-    await _removeLodgingAnnotations(map);
+    await _clearLodgingAnnotations(map);
     if (!_lodgingsVisible || _mappedLodgings.isEmpty) return;
     final animationGeneration = _lodgingAnimationGeneration;
     final shouldAnimate = animate && !animationsDisabled;
-
+    await _updateLodgingSelection(map);
     final markerImages = {
       for (final lodging in _mappedLodgings)
         lodgingMakiIconName(lodging.type): await lodgingMarkerImage(
           lodging.type,
         ),
     };
-
-    final selectedLodgingIndex = _selectedLodgingIndex;
-    if (selectedLodgingIndex != null &&
-        selectedLodgingIndex >= 0 &&
-        selectedLodgingIndex < _mappedLodgings.length) {
-      final selectedLocation = _mappedLodgings[selectedLodgingIndex].location;
-      if (selectedLocation != null) {
-        final selectionManager = await map.annotations
-            .createCircleAnnotationManager();
-        _lodgingSelectionManager = selectionManager;
-        await selectionManager.setCirclePitchAlignment(
-          CirclePitchAlignment.VIEWPORT,
-        );
-        await selectionManager.setCirclePitchScale(CirclePitchScale.VIEWPORT);
-        await selectionManager.create(
-          CircleAnnotationOptions(
-            geometry: Point(
-              coordinates: Position(
-                selectedLocation.longitude,
-                selectedLocation.latitude,
-              ),
-            ),
-            circleRadius: mapSelectedLodgingRingRadius,
-            circleColor: Colors.transparent.toARGB32(),
-            circleOpacity: 0,
-            circleStrokeColor: EurotrexPalette.blue.toARGB32(),
-            circleStrokeWidth: mapSelectedLodgingRingWidth,
-            circleStrokeOpacity: 1,
-            circleSortKey: 0,
-          ),
-        );
-      }
-    }
 
     final manager = await map.annotations.createPointAnnotationManager();
     _lodgingManager = manager;
@@ -1598,8 +1706,11 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
       final annotation = annotations[index];
       if (annotation != null) {
         _lodgingIndexByAnnotation[annotation.id] = index;
+        _lodgingAnnotations[index] = annotation;
       }
     }
+    _renderedLodgings = _mappedLodgings;
+    _renderedLodgingSelection = _selectedLodgingIndex;
     _lodgingTapListener = manager.tapEvents(
       onTap: (annotation) {
         final lodgingIndex = _lodgingIndexByAnnotation[annotation.id];
@@ -1614,6 +1725,49 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
     );
     if (shouldAnimate) {
       await _animateLodgingEntrance(manager, animationGeneration);
+    }
+  }
+
+  Future<void> _updateLodgingSelection(MapboxMap map) async {
+    final index = _selectedLodgingIndex;
+    final location =
+        index == null || index < 0 || index >= _mappedLodgings.length
+        ? null
+        : _mappedLodgings[index].location;
+    var manager = _lodgingSelectionManager;
+    if (manager == null) {
+      manager = await map.annotations.createCircleAnnotationManager();
+      _lodgingSelectionManager = manager;
+      await manager.setCirclePitchAlignment(CirclePitchAlignment.VIEWPORT);
+      await manager.setCirclePitchScale(CirclePitchScale.VIEWPORT);
+    }
+    if (location == null) {
+      if (_lodgingSelectionAnnotation case final annotation?) {
+        await _lodgingSelectionManager?.delete(annotation);
+      }
+      _lodgingSelectionAnnotation = null;
+      return;
+    }
+    final geometry = Point(
+      coordinates: Position(location.longitude, location.latitude),
+    );
+    final annotation = _lodgingSelectionAnnotation;
+    if (annotation != null) {
+      annotation.geometry = geometry;
+      await manager.update(annotation);
+    } else {
+      _lodgingSelectionAnnotation = await manager.create(
+        CircleAnnotationOptions(
+          geometry: geometry,
+          circleRadius: mapSelectedLodgingRingRadius,
+          circleColor: Colors.transparent.toARGB32(),
+          circleOpacity: 0,
+          circleStrokeColor: EurotrexPalette.blue.toARGB32(),
+          circleStrokeWidth: mapSelectedLodgingRingWidth,
+          circleStrokeOpacity: 1,
+          circleSortKey: 0,
+        ),
+      );
     }
   }
 
@@ -1692,14 +1846,14 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
       }
 
       if (!_lodgingsLoaded) {
-        final lodgings = await ref.read(lodgingsForTrailProvider.future);
+        final lodgings = widget.lodgingFilterStageId == null
+            ? await ref.read(lodgingsForTrailProvider.future)
+            : widget.initialLodgings;
         if (!mounted) return;
-        _mappedLodgings = lodgings
-            .where((lodging) => lodging.location != null)
-            .toList(growable: false);
+        _mappedLodgings = _scopedLodgings(lodgings);
         _lodgingsLoaded = true;
       }
-      if (_mappedLodgings.isEmpty) {
+      if (_mappedLodgings.isEmpty && widget.lodgingFilterStageId == null) {
         _showMessage('No accommodation locations are available on the map.');
         return;
       }
@@ -2376,9 +2530,9 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
       ref.read(trailIssuesProvider(ref.read(selectedTrailIdProvider))).value ??
           const [],
     );
-    await _drawStages(map);
+    await _drawStages(map, reset: true);
     if (!mounted) return;
-    await _drawLodgings(map);
+    await _drawLodgings(map, reset: true);
   }
 
   Future<void> _openPoiSheet() async {
@@ -2653,14 +2807,25 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
     final points = widget.points;
     final stages = widget.stages;
     final direction = widget.direction;
-    final location = await compute(calculateMapLocationContext, (
-      latitude: position.latitude,
-      longitude: position.longitude,
-      accuracyM: position.accuracy,
-      points: points,
-      stages: stages,
-      direction: direction,
-    ));
+    if (_locationWorker?.matches(points, stages, direction) != true) {
+      _locationWorker?.dispose();
+      _locationWorker = MapLocationWorker(
+        points: points,
+        stages: stages,
+        direction: direction,
+      );
+    }
+    final MapLocationContext location;
+    try {
+      location = await _locationWorker!.calculate(
+        latitude: position.latitude,
+        longitude: position.longitude,
+        accuracyM: position.accuracy,
+      );
+    } catch (_) {
+      // Navigation/disposal may close the worker while a fix is in flight.
+      return;
+    }
     if (!mounted ||
         !_locationTrackingActive ||
         generation != _gpsRequestGeneration ||
@@ -2701,6 +2866,39 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
     );
   }
 
+  List<Lodging> _scopedLodgings(List<Lodging> source) {
+    final preferences = ref
+        .read(lodgingPreferencesProvider)
+        .forTrail(ref.read(selectedTrailIdProvider));
+    final candidates = widget.lodgingFilterStageId == null
+        ? source
+        : preferences.matching(source);
+    return candidates
+        .where((item) => item.location != null)
+        .toList(growable: false);
+  }
+
+  Future<void> _refreshFilteredLodgings() async {
+    final map = _map;
+    if (!mounted || map == null || widget.lodgingFilterStageId == null) return;
+    // Initial loading reads the latest preferences when the style is ready.
+    if (!await map.style.isStyleLoaded() || !mounted) return;
+    final selected = _selectedLodgingIndex == null
+        ? null
+        : _mappedLodgings[_selectedLodgingIndex!].id;
+    final next = _scopedLodgings(widget.initialLodgings);
+    final index = selected == null
+        ? -1
+        : next.indexWhere((item) => item.id == selected);
+    setState(() {
+      _mappedLodgings = next;
+      _selectedLodgingIndex = index < 0 ? null : index;
+      _lodgingsLoaded = true;
+    });
+    if (selected != null && index < 0) _directions.clear();
+    await _drawLodgings(map);
+  }
+
   String _gpsStatusText(BuildContext context) {
     final distanceM = _gpsDistanceFromTrailM;
     final stageIndex = _gpsNearestStageIndex;
@@ -2735,6 +2933,25 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(lodgingPreferencesProvider, (previous, next) {
+      if (widget.lodgingFilterStageId == null) return;
+      final trail = ref.read(selectedTrailIdProvider);
+      final before = previous?.forTrail(trail);
+      final after = next.forTrail(trail);
+      if (before?.filters != after.filters ||
+          before?.savedIds != after.savedIds) {
+        unawaited(
+          _refreshFilteredLodgings().catchError((Object _) {
+            if (mounted) {
+              _showMessage(
+                'Accommodation locations are currently unavailable.',
+              );
+            }
+          }),
+        );
+      }
+    });
+
     ref.listen(trailIssuesProvider(ref.read(selectedTrailIdProvider)), (
       _,
       next,
@@ -2786,6 +3003,16 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
               onScrollListener: _handleCameraGesture,
               onZoomListener: _handleCameraGesture,
             ),
+            if (widget.lodgingFilterStageId != null && _lodgingsVisible)
+              Positioned(
+                left: 12,
+                right: 64,
+                top: 8,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: LodgingMapFilterChip(lodgings: widget.initialLodgings),
+                ),
+              ),
             if (!hasSelection)
               Positioned(
                 left: 20,
@@ -3216,6 +3443,10 @@ class MapLodgingInfoSheet extends StatelessWidget {
       title: name == null || name.isEmpty
           ? l10n.t('Accommodation')
           : l10n.t(name),
+      headerAction: LodgingBookmarkButton(
+        lodgingId: lodging.id,
+        color: Colors.white,
+      ),
       subtitle: details.join(' · '),
       icon: Icons.hotel_rounded,
       accentColor: _accommodationBlue,
@@ -3573,11 +3804,13 @@ class _MapSelectionSheet extends StatefulWidget {
     required this.onClose,
     required this.children,
     this.headerFooter,
+    this.headerAction,
     this.leading,
     this.minimalCompact = false,
   });
 
   final Widget? headerFooter;
+  final Widget? headerAction;
   final Widget? leading;
   final double compactSize = 0.14;
   final bool minimalCompact;
@@ -3750,6 +3983,8 @@ class _MapSelectionSheetState extends State<_MapSelectionSheet> {
                                 ),
                                 if (footer is PoiDirectionsCard)
                                   footer.headerActions(context),
+                                if (widget.headerAction != null)
+                                  widget.headerAction!,
                                 IconButton(
                                   tooltip: context.l10n.t('Close'),
                                   color: Colors.white,

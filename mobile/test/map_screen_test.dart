@@ -484,38 +484,42 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
     await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: Stack(
-            children: [
-              const ColoredBox(color: Colors.green),
-              MapLodgingInfoSheet(
-                lodging: const Lodging(
-                  id: 'forest-inn-sheet',
-                  name: 'Forest Inn',
-                  type: 'Guesthouse',
-                  village: 'Troodos',
-                  distanceFromTrailKm: 0.4,
-                  location: LodgingLocation(latitude: 34.9, longitude: 32.9),
-                  address: 'Forest Road 1',
-                  phone: '99123456',
-                  email: 'stay@example.com',
-                  priceMinEur: 30,
-                  priceMaxEur: 50,
-                  monthsOpen: 'May–October',
-                  openingTime: '08:00',
-                  closingTime: '22:00',
-                  capacityPeople: 4,
-                  checkInTime: '14:00',
-                  checkOutTime: '11:00',
-                  website: 'https://booking.example.com/forest-inn',
+      ProviderScope(
+        child: MaterialApp(
+          home: Scaffold(
+            body: Stack(
+              children: [
+                const ColoredBox(color: Colors.green),
+                MapLodgingInfoSheet(
+                  lodging: const Lodging(
+                    id: 'forest-inn-sheet',
+                    name: 'Forest Inn',
+                    type: 'Guesthouse',
+                    village: 'Troodos',
+                    distanceFromTrailKm: 0.4,
+                    location: LodgingLocation(latitude: 34.9, longitude: 32.9),
+                    address: 'Forest Road 1',
+                    phone: '99123456',
+                    email: 'stay@example.com',
+                    priceMinEur: 30,
+                    priceMaxEur: 50,
+                    monthsOpen: 'May–October',
+                    openingTime: '08:00',
+                    closingTime: '22:00',
+                    capacityPeople: 4,
+                    checkInTime: '14:00',
+                    checkOutTime: '11:00',
+                    website: 'https://booking.example.com/forest-inn',
+                  ),
+                  formatter: const MeasurementFormatter(
+                    MeasurementSystem.metric,
+                  ),
+                  onBook: () => bookCount++,
+                  onOpenExternal: openedUris.add,
+                  onClose: () => closeCount++,
                 ),
-                formatter: const MeasurementFormatter(MeasurementSystem.metric),
-                onBook: () => bookCount++,
-                onOpenExternal: openedUris.add,
-                onClose: () => closeCount++,
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

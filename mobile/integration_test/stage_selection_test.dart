@@ -1,3 +1,5 @@
+import 'package:eurotrex/features/accommodation/domain/accommodation_filters.dart';
+import 'package:eurotrex/features/accommodation/presentation/lodging_preferences.dart';
 import 'package:eurotrex/core/localization/app_localizations.dart';
 import 'package:eurotrex/features/accommodation/domain/lodging.dart';
 import 'package:eurotrex/features/accommodation/presentation/accommodation_controller.dart';
@@ -121,6 +123,7 @@ void main() {
     expect(selected.center.coordinates.lat, closeTo(34.8895, .0001));
     expect(selected.center.coordinates.lng, closeTo(32.867, .0001));
     final size = tester.getSize(find.byType(MapWidget));
+    Set<String>? selectedLayerIds;
     for (final zoom in [7.0, 12.0, 17.0]) {
       await map.setCamera(CameraOptions(zoom: zoom, pitch: 45));
       await tester.pump(const Duration(seconds: 2));
@@ -177,6 +180,17 @@ void main() {
         isNotEmpty,
         reason: 'Selected pin must stay visible at zoom $zoom',
       );
+      final layerIds = selectedPins
+          .expand((pin) => pin.layers)
+          .whereType<String>()
+          .toSet();
+      expect(layerIds, isNotEmpty);
+      selectedLayerIds ??= layerIds;
+      expect(
+        layerIds,
+        selectedLayerIds,
+        reason: 'Zoom changes must reuse the selected marker layer',
+      );
       for (final pin in selectedPins) {
         final properties = pin.queriedFeature.feature['properties'] as Map;
         final layout = properties['layerProperties'] as Map? ?? properties;
@@ -184,4 +198,128 @@ void main() {
       }
     }
   });
+  testWidgets(
+    'lodging filters update native markers and clear without moving the camera',
+    (tester) async {
+      MapboxOptions.setAccessToken(mapboxAccessToken);
+      const other = Lodging(
+        id: 'other-stay',
+        name: 'Other test stay',
+        type: 'Guesthouse',
+        distanceFromTrailKm: 3,
+        location: LodgingLocation(latitude: 34.8905, longitude: 32.8665),
+      );
+      final container = ProviderContainer(
+        overrides: [
+          elevationProvider.overrideWith(_Elevation.new),
+          stagesProvider.overrideWith(_Stages.new),
+        ],
+      );
+      addTearDown(container.dispose);
+      final preferences = container.read(lodgingPreferencesProvider.notifier);
+      await preferences.ready;
+      await preferences.setFilters(
+        'cyprus-e4',
+        const AccommodationFilters(maximumDistanceKm: 2.5),
+      );
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(
+            home: MapScreen(
+              initialStageIndex: 1,
+              lodgingFilterStageId: 'middle',
+              initialLodgings: [_hotel, other],
+            ),
+          ),
+        ),
+      );
+      Future<void> waitFor(Future<bool> Function() ready) async {
+        for (var i = 0; i < 160; i++) {
+          await tester.pump(const Duration(milliseconds: 250));
+          if (await ready()) return;
+        }
+        fail('Filtered map did not reach expected state');
+      }
+
+      await waitFor(() async => find.byType(MapWidget).evaluate().isNotEmpty);
+      final dynamic native = tester.state(find.byType(MapWidget));
+      await waitFor(() async => native.mapboxMap != null);
+      final map = native.mapboxMap as MapboxMap;
+      await waitFor(() => map.style.isStyleLoaded());
+      await tester.pump(const Duration(seconds: 3));
+      final mapWidget = tester.widget<MapWidget>(find.byType(MapWidget));
+      mapWidget.onZoomListener!(
+        MapContentGestureContext(
+          touchPosition: ScreenCoordinate(x: 100, y: 100),
+          point: Point(coordinates: Position(32.866, 34.889)),
+          gestureState: GestureState.ended,
+        ),
+      );
+      await map.cancelCameraAnimation();
+      await map.setCamera(
+        CameraOptions(
+          center: Point(coordinates: Position(32.866, 34.889)),
+          zoom: 13,
+        ),
+      );
+      await tester.pump(const Duration(seconds: 1));
+      final before = await map.getCameraState();
+      Future<Set<String>> visibleStays() async {
+        final size = tester.getSize(find.byType(MapWidget));
+        final features = await map.queryRenderedFeatures(
+          RenderedQueryGeometry.fromScreenBox(
+            ScreenBox(
+              min: ScreenCoordinate(x: 0, y: 0),
+              max: ScreenCoordinate(x: size.width, y: size.height),
+            ),
+          ),
+          RenderedQueryOptions(),
+        );
+        final encoded = features
+            .whereType<QueriedRenderedFeature>()
+            .map((f) => jsonEncode(f.queriedFeature.feature))
+            .join();
+        return {
+          for (final name in [_hotel.name!, other.name!])
+            if (encoded.contains(name)) name,
+        };
+      }
+
+      await waitFor(() async => (await visibleStays()).contains(_hotel.name));
+      expect(await visibleStays(), {_hotel.name});
+      expect(find.text('Filtered stays · 1'), findsOneWidget);
+      await preferences.setFilters(
+        'cyprus-e4',
+        const AccommodationFilters(maximumDistanceKm: 0.1),
+      );
+      await waitFor(() async => (await visibleStays()).isEmpty);
+      expect(find.text('Filtered stays · 0'), findsOneWidget);
+      await tester.tap(find.byTooltip('Clear filters'));
+      await waitFor(() async => (await visibleStays()).length == 2);
+      expect(
+        find.byKey(const ValueKey('map-lodging-filter-chip')),
+        findsNothing,
+      );
+      final after = await map.getCameraState();
+      expect(after.zoom, closeTo(before.zoom, .001));
+      expect(
+        after.center.coordinates.lat,
+        closeTo(before.center.coordinates.lat, .000001),
+      );
+      expect(
+        after.center.coordinates.lng,
+        closeTo(before.center.coordinates.lng, .000001),
+      );
+      expect(
+        container
+            .read(lodgingPreferencesProvider)
+            .forTrail('cyprus-e4')
+            .filters
+            .isActive,
+        false,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

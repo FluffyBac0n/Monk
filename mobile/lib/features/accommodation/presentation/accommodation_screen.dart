@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -7,7 +8,10 @@ import '../../../core/settings/app_settings_controller.dart';
 import '../../../core/settings/measurement_formatter.dart';
 import '../../../core/theme/eurotrex_chrome_theme.dart';
 import '../../../core/theme/eurotrex_palette.dart';
-import '../../../core/theme/eurotrex_switch.dart';
+import '../domain/accommodation_filters.dart';
+import 'accommodation_filter_sheet.dart';
+import 'lodging_preferences.dart';
+import 'lodging_bookmark_button.dart';
 import '../../elevation/presentation/elevation_screen.dart';
 import '../../map/presentation/map_screen.dart';
 import '../../stages/domain/stage.dart';
@@ -24,7 +28,6 @@ import 'lodging_type_icon.dart';
 const _ink = Color(0xFF17201B);
 const _sand = Color(0xFFF4F2EC);
 const _yellow = Color(0xFFF2C94C);
-const _distanceFilterOptionsKm = <double>[0.5, 1, 2, 5];
 
 class AccommodationScreen extends ConsumerStatefulWidget {
   const AccommodationScreen({
@@ -42,8 +45,89 @@ class AccommodationScreen extends ConsumerStatefulWidget {
 }
 
 class _AccommodationScreenState extends ConsumerState<AccommodationScreen> {
-  _AccommodationFilters filters = const _AccommodationFilters();
-  LodgingSort sort = LodgingSort.nearestTrail;
+  String get _trail => ref.read(selectedTrailIdProvider);
+  TrailLodgingPreferences get _preferences =>
+      ref.read(lodgingPreferencesProvider).forTrail(_trail);
+  AccommodationFilters get filters => _preferences.filters;
+  LodgingSort get sort => _preferences.sort;
+  bool _scrollRestored = false;
+
+  void _setFilters(AccommodationFilters value) {
+    unawaited(
+      ref.read(lodgingPreferencesProvider.notifier).setFilters(_trail, value),
+    );
+    if (_listController.hasClients) _listController.jumpTo(0);
+  }
+
+  void _rememberPosition() {
+    if (_listController.hasClients && _scrollRestored) {
+      unawaited(
+        ref
+            .read(lodgingPreferencesProvider.notifier)
+            .rememberOffset(_trail, widget.stage.id, _listController.offset),
+      );
+    }
+  }
+
+  void _restorePosition() {
+    if (_scrollRestored || !ref.read(lodgingPreferencesProvider).restored) {
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _scrollRestored || !_listController.hasClients) return;
+      _scrollRestored = true;
+      final offset = _preferences.offsets[widget.stage.id] ?? 0;
+      _listController.jumpTo(
+        offset.clamp(0, _listController.position.maxScrollExtent),
+      );
+    });
+  }
+
+  Future<void> _openNearbyStages(List<TrailStage> ordered, int? index) async {
+    if (index == null) return;
+    final nearby = [
+      for (var distance = 1; distance <= 2; distance++) ...[
+        if (index - distance >= 0) ordered[index - distance],
+        if (index + distance < ordered.length) ordered[index + distance],
+      ],
+    ];
+    final selected = await showModalBottomSheet<TrailStage>(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: _sand,
+      builder: (context) => SafeArea(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: Text(
+                  context.l10n.t('Nearby stages'),
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+              for (final stage in nearby)
+                ListTile(
+                  leading: const Icon(Icons.hiking_rounded),
+                  title: Text(context.l10n.t(stage.name)),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.pop(context, stage),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (selected != null && mounted) {
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => AccommodationScreen(stage: selected),
+        ),
+      );
+    }
+  }
+
   final _listController = ScrollController();
 
   @override
@@ -135,15 +219,19 @@ class _AccommodationScreenState extends ConsumerState<AccommodationScreen> {
       ),
     );
     if (selected == null || !mounted) return;
-    setState(() => sort = selected);
+    unawaited(
+      ref.read(lodgingPreferencesProvider.notifier).setSort(_trail, selected),
+    );
     if (_listController.hasClients) _listController.jumpTo(0);
   }
 
   void _openMap(int? stageIndex, List<Lodging> lodgings) {
+    _rememberPosition();
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => MapScreen(
           initialStageIndex: stageIndex,
+          lodgingFilterStageId: widget.stage.id,
           initialLodgings: lodgings
               .where((lodging) => lodging.location != null)
               .toList(growable: false),
@@ -161,38 +249,43 @@ class _AccommodationScreenState extends ConsumerState<AccommodationScreen> {
   }
 
   Future<void> _openFilters(List<Lodging> lodgings) async {
-    final updated = await showModalBottomSheet<_AccommodationFilters>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      backgroundColor: _sand,
-      builder: (_) => _AccommodationFilterSheet(
-        initialFilters: filters,
-        availableTypes: _availableLodgingTypes(lodgings),
-        availablePriceRange: _availableLodgingPriceRange(lodgings),
-      ),
+    final updated = await showAccommodationFilters(
+      context,
+      filters: filters,
+      lodgings: lodgings,
     );
-    if (updated != null && mounted) setState(() => filters = updated);
+    if (updated != null && mounted) _setFilters(updated);
   }
 
   Future<void> _openDistanceFilter(MeasurementFormatter formatter) async {
-    final updated = await showModalBottomSheet<_AccommodationFilters>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      backgroundColor: _sand,
-      builder: (_) => _AccommodationDistanceFilterSheet(
-        initialFilters: filters,
-        formatter: formatter,
-      ),
+    final updated = await showAccommodationDistanceFilter(
+      context,
+      filters: filters,
+      formatter: formatter,
     );
-    if (updated != null && mounted) setState(() => filters = updated);
+    if (updated != null && mounted) _setFilters(updated);
   }
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(lodgingPreferencesProvider, (previous, next) {
+      final before = previous?.forTrail(_trail);
+      final after = next.forTrail(_trail);
+      if (before != null &&
+          previous!.restored &&
+          (before.filters != after.filters || before.sort != after.sort)) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && _listController.hasClients) _listController.jumpTo(0);
+        });
+      }
+    });
+
     final l10n = context.l10n;
+    final preferences = ref
+        .watch(lodgingPreferencesProvider)
+        .forTrail(ref.watch(selectedTrailIdProvider));
     final stage = widget.stage;
+    _restorePosition();
     final lodgings = ref.watch(lodgingsForStageProvider(stage.id));
     final formatter = MeasurementFormatter(
       ref.watch(appSettingsProvider).measurementSystem,
@@ -223,6 +316,22 @@ class _AccommodationScreenState extends ConsumerState<AccommodationScreen> {
         onElevation: () => _openElevation(stageIndex),
       ),
       appBar: EurotrexChromeTheme.appBar(
+        actions: [
+          if (filters.isActive || sort != LodgingSort.nearestTrail)
+            IconButton(
+              key: const ValueKey('accommodation-reset'),
+              tooltip: l10n.t('Reset filters and sorting'),
+              icon: const Icon(Icons.restart_alt_rounded),
+              onPressed: () {
+                unawaited(
+                  ref
+                      .read(lodgingPreferencesProvider.notifier)
+                      .resetBrowsing(_trail),
+                );
+                if (_listController.hasClients) _listController.jumpTo(0);
+              },
+            ),
+        ],
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -285,13 +394,21 @@ class _AccommodationScreenState extends ConsumerState<AccommodationScreen> {
                       title: l10n.t(
                         'No accommodation is listed for this stage.',
                       ),
-                      message: l10n.t('Try another nearby stage.'),
+                      action: stageIndex == null || orderedStages.length < 2
+                          ? null
+                          : OutlinedButton.icon(
+                              key: const ValueKey(
+                                'accommodation-nearby-stages',
+                              ),
+                              onPressed: () =>
+                                  _openNearbyStages(orderedStages, stageIndex),
+                              icon: const Icon(Icons.hiking_rounded),
+                              label: Text(l10n.t('Nearby stages')),
+                            ),
                     );
                   }
-                  final filteredItems = sortedLodgings(
-                    items.where(filters.matches),
-                    sort,
-                  );
+                  final filteredItems = preferences.matching(items);
+                  _restorePosition();
                   if (filteredItems.isEmpty) {
                     return _AccommodationState(
                       key: const ValueKey('accommodation-filter-empty'),
@@ -299,21 +416,28 @@ class _AccommodationScreenState extends ConsumerState<AccommodationScreen> {
                       title: l10n.t('No accommodation matches these filters.'),
                       action: OutlinedButton(
                         key: const ValueKey('accommodation-clear-filters'),
-                        onPressed: () => setState(
-                          () => filters = const _AccommodationFilters(),
-                        ),
+                        onPressed: () =>
+                            _setFilters(const AccommodationFilters()),
                         child: Text(l10n.t('Clear filters')),
                       ),
                     );
                   }
-                  return ListView.separated(
-                    controller: _listController,
-                    padding: const EdgeInsets.fromLTRB(14, 0, 14, 28),
-                    itemCount: filteredItems.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 10),
-                    itemBuilder: (context, index) => _LodgingCard(
-                      lodging: filteredItems[index],
-                      formatter: formatter,
+                  return NotificationListener<ScrollEndNotification>(
+                    onNotification: (_) {
+                      scheduleMicrotask(() {
+                        if (mounted) _rememberPosition();
+                      });
+                      return false;
+                    },
+                    child: ListView.separated(
+                      controller: _listController,
+                      padding: const EdgeInsets.fromLTRB(14, 0, 14, 28),
+                      itemCount: filteredItems.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 10),
+                      itemBuilder: (context, index) => _LodgingCard(
+                        lodging: filteredItems[index],
+                        formatter: formatter,
+                      ),
                     ),
                   );
                 },
@@ -334,470 +458,50 @@ String _sortLabel(LodgingSort sort, AppLocalizations l10n) => switch (sort) {
 
 class _BookingComSearchCard extends StatelessWidget {
   const _BookingComSearchCard({required this.stageName, required this.onTap});
-
   final String stageName;
   final VoidCallback onTap;
-
   @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    return Material(
-      key: const ValueKey('booking-com-stage-search'),
-      color: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: const BorderSide(color: EurotrexPalette.blue),
-      ),
-      clipBehavior: Clip.antiAlias,
+  Widget build(BuildContext context) => Material(
+    key: const ValueKey('booking-com-stage-search'),
+    color: Colors.white,
+    borderRadius: BorderRadius.circular(12),
+    clipBehavior: Clip.antiAlias,
+    child: Tooltip(
+      message: context.l10n.bookingSearchAround(stageName),
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
           child: Row(
             children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: const BoxDecoration(
-                  color: EurotrexPalette.paleBlue,
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.travel_explore_rounded,
-                  color: EurotrexPalette.blue,
-                  size: 22,
-                ),
+              const Icon(
+                Icons.travel_explore_rounded,
+                color: EurotrexPalette.blue,
+                size: 20,
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 10),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l10n.t('Find more stays on Booking.com'),
-                      style: const TextStyle(
-                        color: EurotrexPalette.navy,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      l10n.bookingSearchAround(stageName),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: EurotrexPalette.navy.withValues(alpha: 0.66),
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
+                child: Text(
+                  context.l10n.t('Find more stays on Booking.com'),
+                  style: const TextStyle(
+                    color: EurotrexPalette.blue,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
               const Icon(
                 Icons.open_in_new_rounded,
                 color: EurotrexPalette.blue,
-                size: 19,
+                size: 17,
               ),
             ],
           ),
         ),
       ),
-    );
-  }
-}
-
-class _AccommodationFilters {
-  const _AccommodationFilters({
-    this.bookableOnlineOnly = false,
-    this.maximumDistanceKm,
-    this.priceRangeEur,
-    this.types = const <String>{},
-  });
-
-  final bool bookableOnlineOnly;
-  final double? maximumDistanceKm;
-  final RangeValues? priceRangeEur;
-  final Set<String> types;
-
-  int get regularActiveCount =>
-      (bookableOnlineOnly ? 1 : 0) +
-      (priceRangeEur == null ? 0 : 1) +
-      types.length;
-
-  bool matches(Lodging lodging) {
-    if (bookableOnlineOnly && lodging.bookingUri == null) return false;
-    if (maximumDistanceKm case final maximumDistance?) {
-      final distance = lodging.distanceFromTrailKm;
-      if (distance == null || distance > maximumDistance) return false;
-    }
-    if (priceRangeEur case final selectedPriceRange?) {
-      final priceMinimum = lodging.priceMinEur ?? lodging.priceMaxEur;
-      final priceMaximum = lodging.priceMaxEur ?? lodging.priceMinEur;
-      if (priceMinimum == null || priceMaximum == null) return false;
-      if (priceMaximum < selectedPriceRange.start ||
-          priceMinimum > selectedPriceRange.end) {
-        return false;
-      }
-    }
-    if (types.isNotEmpty) {
-      final type = lodging.type?.trim().toLowerCase();
-      if (type == null || !types.contains(type)) return false;
-    }
-    return true;
-  }
-}
-
-class _AccommodationFilterSheet extends StatefulWidget {
-  const _AccommodationFilterSheet({
-    required this.initialFilters,
-    required this.availableTypes,
-    required this.availablePriceRange,
-  });
-
-  final _AccommodationFilters initialFilters;
-  final List<String> availableTypes;
-  final RangeValues? availablePriceRange;
-
-  @override
-  State<_AccommodationFilterSheet> createState() =>
-      _AccommodationFilterSheetState();
-}
-
-class _AccommodationFilterSheetState extends State<_AccommodationFilterSheet> {
-  late bool bookableOnlineOnly = widget.initialFilters.bookableOnlineOnly;
-  late double? maximumDistanceKm = widget.initialFilters.maximumDistanceKm;
-  late RangeValues? priceRangeEur = widget.initialFilters.priceRangeEur;
-  late Set<String> selectedTypes = {...widget.initialFilters.types};
-
-  _AccommodationFilters get selection => _AccommodationFilters(
-    bookableOnlineOnly: bookableOnlineOnly,
-    maximumDistanceKm: maximumDistanceKm,
-    priceRangeEur: priceRangeEur,
-    types: Set.unmodifiable(selectedTypes),
+    ),
   );
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final availablePriceRange = widget.availablePriceRange;
-    final displayedPriceRange = _clampPriceRange(
-      priceRangeEur ?? availablePriceRange,
-      availablePriceRange,
-    );
-    return Theme(
-      data: EurotrexPalette.controlsTheme(Theme.of(context)),
-      child: SafeArea(
-        child: SingleChildScrollView(
-          key: const ValueKey('accommodation-filter-sheet'),
-          padding: EdgeInsets.fromLTRB(
-            20,
-            4,
-            20,
-            20 + MediaQuery.viewInsetsOf(context).bottom,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _AccommodationFilterPanel(
-                key: const ValueKey('accommodation-bookable-panel'),
-                icon: Icons.language_rounded,
-                title: l10n.t('Bookable online'),
-                trailing: EurotrexSwitch(
-                  key: const ValueKey('accommodation-bookable-filter'),
-                  value: bookableOnlineOnly,
-                  onChanged: (value) =>
-                      setState(() => bookableOnlineOnly = value),
-                ),
-              ),
-              if (availablePriceRange != null &&
-                  displayedPriceRange != null) ...[
-                const SizedBox(height: 12),
-                _AccommodationFilterPanel(
-                  key: const ValueKey('accommodation-price-panel'),
-                  icon: Icons.euro_rounded,
-                  title: l10n.t('Price range'),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          ChoiceChip(
-                            key: const ValueKey('accommodation-price-any'),
-                            label: Text(l10n.t('Any price')),
-                            selected: priceRangeEur == null,
-                            onSelected: (_) =>
-                                setState(() => priceRangeEur = null),
-                          ),
-                          const Spacer(),
-                          Text(
-                            priceRangeEur == null
-                                ? l10n.t('Any price')
-                                : _formatEuro(
-                                    displayedPriceRange.start,
-                                    displayedPriceRange.end,
-                                    l10n,
-                                  ),
-                            key: const ValueKey(
-                              'accommodation-price-selection',
-                            ),
-                            style: const TextStyle(
-                              color: EurotrexPalette.navy,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ],
-                      ),
-                      RangeSlider(
-                        key: const ValueKey('accommodation-price-range'),
-                        values: displayedPriceRange,
-                        min: availablePriceRange.start,
-                        max: availablePriceRange.end,
-                        divisions: _priceRangeDivisions(availablePriceRange),
-                        labels: RangeLabels(
-                          _formatEuro(displayedPriceRange.start, null, l10n),
-                          _formatEuro(displayedPriceRange.end, null, l10n),
-                        ),
-                        onChanged: (values) =>
-                            setState(() => priceRangeEur = values),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-              if (widget.availableTypes.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                _AccommodationFilterPanel(
-                  key: const ValueKey('accommodation-types-panel'),
-                  icon: Icons.category_outlined,
-                  title: l10n.t('Accommodation type'),
-                  child: Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final type in widget.availableTypes)
-                        FilterChip(
-                          key: ValueKey(
-                            'accommodation-type-${_filterKey(type)}',
-                          ),
-                          avatar: LodgingTypeIcon(
-                            type: type,
-                            color: lodgingMakiMarkerColor(type),
-                            size: 18,
-                          ),
-                          label: Text(l10n.t(type)),
-                          selected: selectedTypes.contains(type.toLowerCase()),
-                          onSelected: (selected) => setState(() {
-                            final normalizedType = type.toLowerCase();
-                            if (selected) {
-                              selectedTypes.add(normalizedType);
-                            } else {
-                              selectedTypes.remove(normalizedType);
-                            }
-                          }),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-              const SizedBox(height: 22),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      key: const ValueKey('accommodation-filter-clear'),
-                      onPressed: () => Navigator.of(context).pop(
-                        _AccommodationFilters(
-                          maximumDistanceKm:
-                              widget.initialFilters.maximumDistanceKm,
-                        ),
-                      ),
-                      icon: const Icon(Icons.filter_alt_off_rounded, size: 18),
-                      label: Text(l10n.t('Clear')),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: FilledButton.icon(
-                      key: const ValueKey('accommodation-filter-apply'),
-                      onPressed: () => Navigator.of(context).pop(selection),
-                      icon: const Icon(Icons.check_rounded, size: 18),
-                      label: Text(l10n.t('Apply')),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _AccommodationDistanceFilterSheet extends StatefulWidget {
-  const _AccommodationDistanceFilterSheet({
-    required this.initialFilters,
-    required this.formatter,
-  });
-
-  final _AccommodationFilters initialFilters;
-  final MeasurementFormatter formatter;
-
-  @override
-  State<_AccommodationDistanceFilterSheet> createState() =>
-      _AccommodationDistanceFilterSheetState();
-}
-
-class _AccommodationDistanceFilterSheetState
-    extends State<_AccommodationDistanceFilterSheet> {
-  late double? maximumDistanceKm = widget.initialFilters.maximumDistanceKm;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    return Theme(
-      data: EurotrexPalette.controlsTheme(Theme.of(context)),
-      child: SafeArea(
-        child: Padding(
-          key: const ValueKey('accommodation-distance-filter-sheet'),
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _AccommodationFilterPanel(
-                key: const ValueKey('accommodation-distance-panel'),
-                icon: Icons.gps_fixed_rounded,
-                title: l10n.t('Maximum distance from trail'),
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    ChoiceChip(
-                      key: const ValueKey('accommodation-distance-any'),
-                      label: Text(l10n.t('Any distance')),
-                      selected: maximumDistanceKm == null,
-                      onSelected: (_) =>
-                          setState(() => maximumDistanceKm = null),
-                    ),
-                    for (final distance in _distanceFilterOptionsKm)
-                      ChoiceChip(
-                        key: ValueKey('accommodation-distance-$distance'),
-                        label: Text(widget.formatter.distance(distance)),
-                        selected: maximumDistanceKm == distance,
-                        onSelected: (_) =>
-                            setState(() => maximumDistanceKm = distance),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 22),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      key: const ValueKey('accommodation-distance-clear'),
-                      onPressed: () => Navigator.of(context).pop(
-                        _AccommodationFilters(
-                          bookableOnlineOnly:
-                              widget.initialFilters.bookableOnlineOnly,
-                          priceRangeEur: widget.initialFilters.priceRangeEur,
-                          types: widget.initialFilters.types,
-                        ),
-                      ),
-                      icon: const Icon(Icons.filter_alt_off_rounded, size: 18),
-                      label: Text(l10n.t('Clear')),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: FilledButton.icon(
-                      key: const ValueKey('accommodation-distance-apply'),
-                      onPressed: () => Navigator.of(context).pop(
-                        _AccommodationFilters(
-                          bookableOnlineOnly:
-                              widget.initialFilters.bookableOnlineOnly,
-                          maximumDistanceKm: maximumDistanceKm,
-                          priceRangeEur: widget.initialFilters.priceRangeEur,
-                          types: widget.initialFilters.types,
-                        ),
-                      ),
-                      icon: const Icon(Icons.check_rounded, size: 18),
-                      label: Text(l10n.t('Apply')),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _AccommodationFilterPanel extends StatelessWidget {
-  const _AccommodationFilterPanel({
-    required this.icon,
-    required this.title,
-    this.child,
-    this.trailing,
-    super.key,
-  });
-
-  final IconData icon;
-  final String title;
-  final Widget? child;
-  final Widget? trailing;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: EurotrexPalette.paleBlue),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 32,
-                height: 32,
-                decoration: const BoxDecoration(
-                  color: EurotrexPalette.paleBlue,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(icon, color: EurotrexPalette.navy, size: 18),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  title,
-                  style: const TextStyle(
-                    color: EurotrexPalette.navy,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-              if (trailing case final trailing?) ...[
-                const SizedBox(width: 10),
-                trailing,
-              ],
-            ],
-          ),
-          if (child case final child?) ...[const SizedBox(height: 12), child],
-        ],
-      ),
-    );
-  }
 }
 
 class _AccommodationBottomNavigationBar extends StatelessWidget {
@@ -825,6 +529,7 @@ class _AccommodationBottomNavigationBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return EurotrexChromeTheme.navigationBar(
+      height: EurotrexChromeTheme.navigationHeight(context),
       surfaceKey: const ValueKey('accommodation-bottom-navigation'),
       contentKey: const ValueKey('accommodation-bottom-navigation-size'),
       child: Row(
@@ -968,19 +673,22 @@ class _AccommodationBottomAction extends StatelessWidget {
                   const SizedBox(height: 1),
                   SizedBox(
                     width: double.infinity,
-                    height: 11,
+                    height: EurotrexChromeTheme.navigationLabelHeight(context),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 3),
-                      child: Text(
-                        visibleLabel,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: foreground,
-                          fontSize: 9,
-                          fontWeight: FontWeight.w700,
-                          height: 1,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          visibleLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: foreground,
+                            fontSize: 9,
+                            fontWeight: FontWeight.w700,
+                            height: 1,
+                          ),
                         ),
                       ),
                     ),
@@ -1119,33 +827,44 @@ class _LodgingCard extends ConsumerWidget {
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsets.only(top: 3),
-                    child: Column(
+                    child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          name == null || name.isEmpty
-                              ? l10n.t('Accommodation')
-                              : l10n.t(name),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.titleMedium
-                              ?.copyWith(
-                                color: EurotrexPalette.navy,
-                                fontWeight: FontWeight.w900,
-                                height: 1.05,
+                        Flexible(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                name == null || name.isEmpty
+                                    ? l10n.t('Accommodation')
+                                    : l10n.t(name),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.titleMedium
+                                    ?.copyWith(
+                                      color: EurotrexPalette.navy,
+                                      fontWeight: FontWeight.w900,
+                                      height: 1.05,
+                                    ),
                               ),
-                        ),
-                        if (type != null && type.isNotEmpty) ...[
-                          const SizedBox(height: 1),
-                          Text(
-                            l10n.t(type),
-                            style: TextStyle(
-                              color: markerColor,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                            ),
+                              if (type != null && type.isNotEmpty) ...[
+                                const SizedBox(height: 1),
+                                Text(
+                                  l10n.t(type),
+                                  style: TextStyle(
+                                    color: markerColor,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ],
                           ),
-                        ],
+                        ),
+                        LodgingBookmarkButton(
+                          lodgingId: lodging.id,
+                          compact: true,
+                        ),
                       ],
                     ),
                   ),
@@ -1403,8 +1122,8 @@ class _LodgingFactsRow extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 7),
       decoration: BoxDecoration(
-        border: Border.symmetric(
-          horizontal: BorderSide(
+        border: Border(
+          top: BorderSide(
             color: EurotrexPalette.paleBlue.withValues(alpha: 0.9),
           ),
         ),
@@ -1555,54 +1274,6 @@ class _AccommodationState extends StatelessWidget {
     );
   }
 }
-
-List<String> _availableLodgingTypes(Iterable<Lodging> lodgings) {
-  final typesByNormalizedName = <String, String>{};
-  for (final lodging in lodgings) {
-    final type = lodging.type?.trim();
-    if (type == null || type.isEmpty) continue;
-    typesByNormalizedName.putIfAbsent(type.toLowerCase(), () => type);
-  }
-  final types = typesByNormalizedName.values.toList(growable: false);
-  types.sort(
-    (left, right) => left.toLowerCase().compareTo(right.toLowerCase()),
-  );
-  return types;
-}
-
-RangeValues? _availableLodgingPriceRange(Iterable<Lodging> lodgings) {
-  double? minimum;
-  double? maximum;
-  for (final lodging in lodgings) {
-    final low = lodging.priceMinEur ?? lodging.priceMaxEur;
-    final high = lodging.priceMaxEur ?? lodging.priceMinEur;
-    if (low == null || high == null || low < 0 || high < 0) continue;
-    minimum = minimum == null || low < minimum ? low : minimum;
-    maximum = maximum == null || high > maximum ? high : maximum;
-  }
-  if (minimum == null || maximum == null) return null;
-
-  final roundedMinimum = (minimum / 10).floor() * 10.0;
-  var roundedMaximum = (maximum / 10).ceil() * 10.0;
-  if (roundedMaximum <= roundedMinimum) roundedMaximum = roundedMinimum + 10;
-  return RangeValues(roundedMinimum, roundedMaximum);
-}
-
-RangeValues? _clampPriceRange(RangeValues? selected, RangeValues? available) {
-  if (selected == null || available == null) return null;
-  final start = selected.start.clamp(available.start, available.end).toDouble();
-  final end = selected.end.clamp(available.start, available.end).toDouble();
-  return start <= end ? RangeValues(start, end) : RangeValues(end, start);
-}
-
-int _priceRangeDivisions(RangeValues range) =>
-    ((range.end - range.start) / 5).round().clamp(1, 100);
-
-String _filterKey(String value) => value
-    .trim()
-    .toLowerCase()
-    .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
-    .replaceAll(RegExp(r'^-+|-+$'), '');
 
 String? _nonEmpty(String? value) {
   final trimmed = value?.trim();

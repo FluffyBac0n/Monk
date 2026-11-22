@@ -1,5 +1,39 @@
 # iOS Release Checklist
 
+## TestFlight candidate — 22 November 2026
+
+- Release archive: **1.0.0 (4)**, `com.eurotrex.e4`, team `5B7KGRSAGA`
+  (Eurotrex Ltd). Build number 4 is provisional until store history is accessible.
+- Built with Xcode 27.2 / iOS 27.2 SDK; arm64, minimum iOS 15.0.
+- Production Mapbox definition is present; private simulator App Check values
+  are absent. App Attest entitlement is `production`.
+- Archive code signature verified. It currently uses the existing development
+  identity/profile; App Store distribution re-signing is still required.
+- Archive includes 26 privacy manifests, 38 dSYMs and location/camera/photo
+  permission descriptions. Evidence and tester notes are retained under
+  `build/releases/ios/1.0.0+4/`.
+- QA: 290 shared tests and nine distinct native iOS GPS/map/report scenarios
+  passed, including permission denial and subsequent recovery; analysis clean.
+- **Not uploaded.** Apple export reported `PLA Update available`, unavailable
+  distribution signing certificates and profiles. The Account Holder must
+  accept the updated Apple Developer Program License Agreement.
+- Xcode is signed in as the Eurotrex Ltd Admin, but Organizer could not access
+  the existing App Store Connect app. Validation offered to create a new record;
+  that step was cancelled. Confirm access to the existing app after agreement
+  acceptance, verify the next build number, then validate/upload through Xcode.
+- Direct device installation: **1.0.0 (4)** installed successfully on Andreas’s
+  iPhone 17 Pro Max using the archive’s existing development provisioning.
+  The user confirmed that the app opens and works on 22 November 2026.
+  This is a direct installation, not a TestFlight upload or a full device QA pass.
+- Retrieved the prior build 3 crash report dated 31 October 2026. It records
+  a null-pointer `EXC_BAD_ACCESS` in Flutter's `VSyncClient` initialization,
+  called from `FlutterViewController viewDidLoad`. The precise underlying
+  cause is not yet established; build 4's successful device launch does not
+  by itself prove that the historical crash cannot recur.
+
+The August checklist below is historical; current evidence above supersedes
+its version, signing, branding and tooling assumptions.
+
 Status checked: 21 August 2026
 
 The app successfully builds in unsigned iOS release mode. The current release

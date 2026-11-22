@@ -54,3 +54,58 @@ Firebase upload/finalization and the receipt. It uses a separate Firebase app
 connected only to emulator endpoints. Android debug builds permit HTTP only to
 localhost and the emulator host; release network settings are unchanged. Real
 camera/GPS and signed device attestation need a separate physical-device check.
+
+## Native GPS regression
+
+`gps_regression_test.dart` exercises the native Geolocator plugin with
+12 cycles of report GPS reads, directions origin reads, and map-style
+stream start/cancel. Each cycle waits for a newer GPS timestamp and checks a
+native UI-thread platform call with a three-second deadline. It also refreshes
+GPS in the report form, edits, saves and reopens a native SQLite draft three
+times. Android runs concurrent one-shot reads; iOS runs consecutive one-shot
+reads alongside continuous tracking because its plugin has one native one-shot
+completion callback. Report synchronization is disabled; these tests do not submit reports.
+
+Use a disposable Android emulator with foreground location permission granted.
+Feed a GPS fix near latitude `34.8900`, longitude `32.8700` every two seconds
+throughout the test (ADB's `emu geo fix` takes longitude first). From `mobile/`:
+
+```sh
+flutter test integration_test/gps_regression_test.dart \
+  -d <disposable-android-id> --dart-define-from-file=env.local.json
+```
+
+For the disabled-location case, turn location services off on the disposable
+emulator, then run the same command with
+`--dart-define=GPS_SERVICES_DISABLED=true`. This verifies error handling in the
+report and directions readers, that the report stays editable, and that GPS
+retry and manual location controls remain available. Restore location services
+and rerun the normal case to verify recovery. Reinstall/grant permission if the
+integration runner removed its test app between runs.
+
+The Android plugin has an explicit minimum of `5.2.1` for upstream issue #1795:
+older versions registered NMEA/GNSS listeners even without MSL altitude requests,
+and synchronously unregistering them could block Android's UI thread. Do not
+lower this dependency or enable `useMSLAltitude` without revisiting that behavior.
+EuroTrex uses latitude/longitude/accuracy for live GPS and trail data for its
+elevation profiles; it does not require the optional NMEA altitude listener.
+
+For iOS, use the same test on a temporary iPhone simulator after preinstalling
+the app and granting foreground location permission. Supply periodic simulator
+locations near `34.8900,32.8700` so each cycle receives a newer fix:
+
+```sh
+flutter test integration_test/gps_regression_test.dart \
+  -d <temporary-ios-id> --dart-define-from-file=env.local.json
+```
+
+Run `map_session_test.dart` and `poi_directions_test.dart` on the same temporary
+simulator to cover camera/layer behavior, terrain and native walking/driving
+directions after location plugin changes.
+
+On a disposable iOS simulator, revoke the app's location permission with
+`simctl privacy <id> revoke location com.eurotrex.e4`, then run the GPS test with
+`--dart-define=GPS_PERMISSION_DENIED=true` to check the native denied-permission
+path, editable report form and retry/manual-location controls. Grant foreground
+location again and rerun the report case to verify recovery. Do not change
+permissions on the user's regular simulator for this fixture.

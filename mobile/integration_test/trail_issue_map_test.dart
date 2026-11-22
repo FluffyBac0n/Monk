@@ -116,6 +116,15 @@ void main() {
       final point = Point(
         coordinates: Position(issue.longitude, issue.latitude),
       );
+      // A native setCamera call bypasses Flutter's gesture callbacks. Mark the
+      // manual move so a late opening GPS fix cannot override this test camera.
+      tester.widget<MapWidget>(find.byType(MapWidget)).onZoomListener!(
+        MapContentGestureContext(
+          touchPosition: ScreenCoordinate(x: 100, y: 100),
+          point: point,
+          gestureState: GestureState.ended,
+        ),
+      );
       await map.setCamera(CameraOptions(center: point, zoom: 14, bearing: 20));
       await tester.pump(const Duration(seconds: 1));
       final before = await map.getCameraState();

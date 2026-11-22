@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:eurotrex/core/settings/app_settings.dart';
 import 'package:eurotrex/core/settings/measurement_formatter.dart';
 import 'package:eurotrex/features/accommodation/domain/lodging.dart';
@@ -28,40 +29,42 @@ void main() {
         );
         addTearDown(controller.dispose);
         await tester.pumpWidget(
-          MaterialApp(
-            home: Scaffold(
-              body: ListenableBuilder(
-                listenable: controller,
-                builder: (context, _) => Stack(
-                  children: [
-                    MapLodgingInfoSheet(
-                      lodging: const Lodging(
-                        id: 'hotel',
-                        name: 'A very long accommodation name',
-                        distanceFromTrailKm: 2.4,
-                        village: 'Troodos',
-                        address: 'Forest Road 1',
-                      ),
-                      formatter: const MeasurementFormatter(
-                        MeasurementSystem.metric,
-                      ),
-                      onBook: () {},
-                      onClose: () {},
-                      route: controller.route,
-                      directions: PoiDirectionsCard(
-                        controller: controller,
+          ProviderScope(
+            child: MaterialApp(
+              home: Scaffold(
+                body: ListenableBuilder(
+                  listenable: controller,
+                  builder: (context, _) => Stack(
+                    children: [
+                      MapLodgingInfoSheet(
+                        lodging: const Lodging(
+                          id: 'hotel',
+                          name: 'A very long accommodation name',
+                          distanceFromTrailKm: 2.4,
+                          village: 'Troodos',
+                          address: 'Forest Road 1',
+                        ),
                         formatter: const MeasurementFormatter(
                           MeasurementSystem.metric,
                         ),
-                        onDirections: (mode) => controller.load(
-                          destination: fixtures.destination,
-                          mode: mode,
-                          language: 'en',
+                        onBook: () {},
+                        onClose: () {},
+                        route: controller.route,
+                        directions: PoiDirectionsCard(
+                          controller: controller,
+                          formatter: const MeasurementFormatter(
+                            MeasurementSystem.metric,
+                          ),
+                          onDirections: (mode) => controller.load(
+                            destination: fixtures.destination,
+                            mode: mode,
+                            language: 'en',
+                          ),
+                          onClear: controller.clear,
                         ),
-                        onClear: controller.clear,
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),

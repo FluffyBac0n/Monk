@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app.dart';
@@ -9,22 +11,89 @@ import '../../features/elevation/domain/route_point.dart';
 import '../../features/stages/domain/stage.dart';
 import 'app_database.dart';
 
-// Both controllers watch this exact snapshot, including when a refresh activates
-// a new release. They cannot retain geometry and stages from different releases.
-final publishedTrailReleaseProvider = FutureProvider<TrailReleaseData?>((
-  ref,
-) async {
-  final id = ref.watch(selectedTrailIdProvider);
-  if (!ref.watch(firebaseReadyProvider)) return null;
-  try {
-    return await TrailReleaseRepository(
-      ref.watch(appDatabaseProvider),
-      FirebaseFirestore.instance,
-    ).sync(id);
-  } catch (_) {
-    return null;
-  } // Existing complete offline data remains available.
-});
+final trailReleaseRepositoryProvider = Provider<TrailReleaseRepository>(
+  (ref) => TrailReleaseRepository(
+    ref.watch(appDatabaseProvider),
+    FirebaseFirestore.instance,
+  ),
+);
+
+// One cached/updated snapshot feeds both geometry and stages.
+final publishedTrailReleaseProvider =
+    AsyncNotifierProvider<PublishedTrailReleaseController, TrailReleaseData?>(
+      PublishedTrailReleaseController.new,
+    );
+
+class PublishedTrailReleaseController extends AsyncNotifier<TrailReleaseData?> {
+  int _generation = 0;
+
+  @override
+  Future<TrailReleaseData?> build() async {
+    final generation = ++_generation;
+    final id = ref.watch(selectedTrailIdProvider);
+    if (!ref.watch(firebaseReadyProvider)) return null;
+    final repository = ref.watch(trailReleaseRepositoryProvider);
+    TrailReleaseData? cached;
+    try {
+      cached = await repository.loadCached(id);
+    } catch (_) {
+      /* Fetch a complete release if cache is unusable. */
+    }
+    if (cached != null) {
+      // Event-queue scheduling allows AsyncNotifier to publish the cache first.
+      unawaited(
+        Future<void>(() async {
+          if (!ref.mounted || generation != _generation) return;
+          await _refresh(repository, id, generation);
+        }),
+      );
+      return cached;
+    }
+    try {
+      final release = await repository.sync(id);
+      return generation == _generation ? release : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  void cancelPending() {
+    _generation++;
+    if (ref.read(firebaseReadyProvider)) {
+      ref
+          .read(trailReleaseRepositoryProvider)
+          .cancelPending(ref.read(selectedTrailIdProvider));
+    }
+  }
+
+  Future<TrailReleaseData?> refresh() async {
+    if (!ref.read(firebaseReadyProvider)) return null;
+    return _refresh(
+      ref.read(trailReleaseRepositoryProvider),
+      ref.read(selectedTrailIdProvider),
+      _generation,
+    );
+  }
+
+  Future<TrailReleaseData?> _refresh(
+    TrailReleaseRepository repository,
+    String id,
+    int generation,
+  ) async {
+    try {
+      final next = await repository.sync(id);
+      if (!ref.mounted || generation != _generation) return null;
+      // A transient missing release must not replace a usable cached release.
+      if (next != null && next.releaseId != state.value?.releaseId) {
+        state = AsyncData(next);
+      }
+      return next ?? state.value;
+    } catch (_) {
+      if (!ref.mounted || generation != _generation) return null;
+      return state.value;
+    }
+  }
+}
 
 class TrailReleaseData {
   const TrailReleaseData(this.releaseId, this.points, this.stages);
@@ -39,36 +108,55 @@ class TrailReleaseRepository {
   final AppDatabase database;
   final FirebaseFirestore firestore;
   static final _pending = <String, Future<TrailReleaseData?>>{};
+  static final _cancelled = <String, int>{};
+  String _key(String trailId) =>
+      '${identityHashCode(database)}:${identityHashCode(firestore)}:$trailId';
+  void cancelPending(String trailId) {
+    final key = _key(trailId);
+    if (_pending.containsKey(key)) _cancelled[key] = (_cancelled[key] ?? 0) + 1;
+  }
 
   Future<TrailReleaseData?> sync(String trailId) {
-    final key =
-        '${identityHashCode(database)}:${identityHashCode(firestore)}:$trailId';
+    final key = _key(trailId);
+    final generation = _cancelled[key] ?? 0;
     return _pending.putIfAbsent(
       key,
-      () => _sync(trailId).whenComplete(() {
-        _pending.remove(key);
-      }),
+      () => _sync(trailId, () => (_cancelled[key] ?? 0) == generation)
+          .whenComplete(() {
+            _pending.remove(key);
+            _cancelled.remove(key);
+          }),
     );
   }
 
-  Future<TrailReleaseData?> _sync(String trailId) async {
+  Future<TrailReleaseData?> loadCached(String trailId) async {
+    final snapshot = await database.readTrailSnapshot(trailId);
+    final releaseId = snapshot.settings['trailRelease:$trailId'];
+    final metadata = jsonDecode(
+      snapshot.settings['trailReleaseMeta:$trailId'] ?? '{}',
+    );
+    if (releaseId == null ||
+        metadata is! Map ||
+        metadata['verificationSchema'] != 1 ||
+        snapshot.points.length < 2 ||
+        snapshot.stages.length < 2) {
+      return null;
+    }
+    return TrailReleaseData(releaseId, snapshot.points, snapshot.stages);
+  }
+
+  Future<TrailReleaseData?> _sync(
+    String trailId,
+    bool Function() isCurrent,
+  ) async {
     final trail = firestore.collection('trails').doc(trailId);
     final root = await trail.get(const GetOptions(source: Source.server));
     final releaseId = root.data()?['publishedReleaseId'] as String?;
     if (releaseId == null) {
       return null; // Legacy trails keep their existing readers.
     }
-    final settings = await database.readSettings();
-    final cachedMetadata =
-        jsonDecode(settings['trailReleaseMeta:$trailId'] ?? '{}') as Map;
-    if (settings['trailRelease:$trailId'] == releaseId &&
-        cachedMetadata['verificationSchema'] == 1) {
-      final points = await database.readRoutePoints(trailId);
-      final stages = await database.readStages(trailId);
-      if (points.length >= 2 && stages.length >= 2) {
-        return TrailReleaseData(releaseId, points, stages);
-      }
-    }
+    final cached = await loadCached(trailId);
+    if (cached?.releaseId == releaseId) return cached;
     final release = trail.collection('releases').doc(releaseId);
     final manifest = (await release.get(
       const GetOptions(source: Source.server),
@@ -92,7 +180,15 @@ class TrailReleaseRepository {
         stageRows.length != manifest['stageCount']) {
       throw const FormatException('Incomplete trail release.');
     }
-    final points = decodeReleasePoints(manifest, chunks);
+    // Pass only plain route metadata/data to the worker, not Firebase objects.
+    final points = await compute(_decodeRelease, (
+      manifest: <String, dynamic>{
+        'pointStride': manifest['pointStride'],
+        'chunkCount': manifest['chunkCount'],
+        'pointCount': manifest['pointCount'],
+      },
+      chunks: chunks,
+    ));
     final stages = stageRows
         .map((d) => TrailStage.fromFirestore(d.id, d.data()))
         .toList();
@@ -106,16 +202,22 @@ class TrailReleaseRepository {
         )) {
       throw const FormatException('Invalid release stages.');
     }
+    if (!isCurrent()) return null;
     await database.replaceTrailRelease(
       trailId,
       releaseId,
       points,
       stages,
       metadata: releaseProvenance(manifest),
+      shouldWrite: isCurrent,
     );
-    return TrailReleaseData(releaseId, points, stages);
+    return isCurrent() ? TrailReleaseData(releaseId, points, stages) : null;
   }
 }
+
+List<RoutePoint> _decodeRelease(
+  ({Map<String, dynamic> manifest, List<Map<String, dynamic>> chunks}) input,
+) => decodeReleasePoints(input.manifest, input.chunks);
 
 List<RoutePoint> decodeReleasePoints(
   Map<String, dynamic> manifest,

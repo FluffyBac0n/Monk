@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:eurotrex/core/database/app_database.dart';
 import 'package:eurotrex/core/localization/app_localizations.dart';
 import 'package:eurotrex/core/localization/translations_reports.dart';
@@ -31,7 +32,146 @@ class OfflineReportSync extends ChangeNotifier implements ReportSync {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+class DelayedReportStore extends MemoryReportStore {
+  Completer<void>? gate;
+  bool fail = false;
+  @override
+  Future<void> save(ReportDraft draft) async {
+    await gate?.future;
+    if (fail) throw StateError('disk full');
+    await super.save(draft);
+  }
+}
+
 void main() {
+  testWidgets(
+    'validation identifies each field and scrolls to the first invalid one',
+    (tester) async {
+      final store = MemoryReportStore();
+      final draft = ReportDraft(
+        id: 'validation',
+        trailId: 'cyprus-e4',
+        createdAt: DateTime.utc(2026),
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [reportStoreProvider.overrideWithValue(store)],
+          child: MaterialApp(
+            home: ReportScreen(trailId: draft.trailId, draft: draft),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      Future<void> send() async {
+        await tester.ensureVisible(find.text('Send report'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Send report'));
+        await tester.pumpAndSettle();
+      }
+
+      final description = find.byWidgetPredicate(
+        (w) =>
+            w is TextField && w.decoration?.labelText == 'What is the problem?',
+      );
+      final email = find.byWidgetPredicate(
+        (w) =>
+            w is TextField &&
+            w.decoration?.labelText == 'Email for follow-up (optional)',
+      );
+      await send();
+      expect(find.text('Add a description of the problem.'), findsOneWidget);
+      expect(tester.getTopLeft(description).dy, inInclusiveRange(50, 300));
+      await tester.enterText(description, 'Broken sign');
+      tester.testTextInput.hide();
+      await tester.pumpAndSettle();
+      await send();
+      expect(find.text('Add a description of the problem.'), findsNothing);
+      expect(
+        find.byKey(const ValueKey('report-location-error')),
+        findsOneWidget,
+      );
+      expect(
+        tester
+            .getTopLeft(find.byKey(const ValueKey('report-location-error')))
+            .dy,
+        inInclusiveRange(50, 350),
+      );
+      draft.latitude = 34.9;
+      draft.longitude = 32.9;
+      await tester.ensureVisible(email);
+      await tester.enterText(email, 'invalid');
+      tester.testTextInput.hide();
+      await tester.pumpAndSettle();
+      await send();
+      expect(
+        find.text('Enter a valid email or leave it empty.'),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('report-location-error')), findsNothing);
+      expect(tester.getTopLeft(email).dy, inInclusiveRange(50, 350));
+    },
+  );
+
+  testWidgets(
+    'draft saved appears only after a successful save and clears on failure',
+    (tester) async {
+      final store = DelayedReportStore()..gate = Completer<void>();
+      final draft = ReportDraft(
+        id: 'saving',
+        trailId: 'cyprus-e4',
+        createdAt: DateTime.utc(2026),
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [reportStoreProvider.overrideWithValue(store)],
+          child: MaterialApp(
+            home: ReportScreen(trailId: draft.trailId, draft: draft),
+          ),
+        ),
+      );
+      final description = find.byWidgetPredicate(
+        (w) =>
+            w is TextField && w.decoration?.labelText == 'What is the problem?',
+      );
+      await tester.enterText(description, 'Broken sign');
+      await tester.pump();
+      expect(find.text('Saving draft…'), findsOneWidget);
+      expect(find.text('Draft saved'), findsNothing);
+      store.gate!.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Draft saved'), findsOneWidget);
+      expect(store.drafts[draft.id]!.description, 'Broken sign');
+      store.fail = true;
+      await tester.enterText(description, 'Updated description');
+      await tester.pumpAndSettle();
+      expect(find.text('Draft saved'), findsNothing);
+      expect(
+        find.text(
+          'Your draft could not be saved. Please free some device storage.',
+        ),
+        findsOneWidget,
+      );
+      tester.testTextInput.hide();
+      await tester.ensureVisible(find.text('Save draft'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save draft'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ReportScreen), findsOneWidget);
+      expect(find.text('Draft saved'), findsNothing);
+      store.fail = false;
+      await tester.ensureVisible(description);
+      await tester.enterText(description, 'Saved after retry');
+      await tester.pumpAndSettle();
+      expect(find.text('Draft saved'), findsOneWidget);
+      expect(
+        find.text(
+          'Your draft could not be saved. Please free some device storage.',
+        ),
+        findsNothing,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
   testWidgets('empty drafts show their status only in the badge', (
     tester,
   ) async {

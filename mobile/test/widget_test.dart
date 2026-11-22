@@ -3150,43 +3150,54 @@ void main() {
     );
   });
 
-  testWidgets('stage accommodation action is disabled when none is available', (
-    tester,
-  ) async {
-    const stage = TrailStage(
-      id: 'no-lodging-stage',
-      sequence: 1,
-      name: 'No lodging stage',
-      accumulatedDistanceKm: 0,
-      services: {},
-    );
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          lodgingRepositoryProvider.overrideWithValue(
-            const _FakeLodgingRepository({}),
+  testWidgets(
+    'empty stage opens lodging alternatives instead of disabling navigation',
+    (tester) async {
+      const stage = TrailStage(
+        id: 'no-lodging-stage',
+        sequence: 1,
+        name: 'No lodging stage',
+        accumulatedDistanceKm: 0,
+        services: {},
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            appDatabaseProvider.overrideWithValue(_FakeAppDatabase()),
+            stagesProvider.overrideWith(_EmptyLodgingStagesController.new),
+            lodgingRepositoryProvider.overrideWithValue(
+              const _FakeLodgingRepository({}),
+            ),
+          ],
+          child: const MaterialApp(
+            home: StageDetailScreen(stages: [stage], initialIndex: 0),
           ),
-        ],
-        child: const MaterialApp(
-          home: StageDetailScreen(stages: [stage], initialIndex: 0),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    expect(find.text('View places to stay'), findsNothing);
-    final accommodation = find.byKey(
-      const ValueKey('stage-detail-accommodation'),
-    );
-    final action = tester.widget<InkWell>(
-      find.descendant(of: accommodation, matching: find.byType(InkWell)),
-    );
-    final tooltip = tester.widget<Tooltip>(
-      find.descendant(of: accommodation, matching: find.byType(Tooltip)),
-    );
-    expect(action.onTap, isNull);
-    expect(tooltip.message, 'No stays are listed for this stage point.');
-  });
+      expect(find.text('View places to stay'), findsNothing);
+      final accommodation = find.byKey(
+        const ValueKey('stage-detail-accommodation'),
+      );
+      final action = tester.widget<InkWell>(
+        find.descendant(of: accommodation, matching: find.byType(InkWell)),
+      );
+      final tooltip = tester.widget<Tooltip>(
+        find.descendant(of: accommodation, matching: find.byType(Tooltip)),
+      );
+      expect(action.onTap, isNotNull);
+      expect(tooltip.message, 'Accommodation');
+      await tester.tap(accommodation);
+      await tester.pumpAndSettle();
+      expect(find.byType(AccommodationScreen), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('accommodation-nearby-stages')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('trail direction control fits a small screen with larger text', (
     tester,
@@ -3669,7 +3680,7 @@ void main() {
     expect(bookingSearch, findsOneWidget);
     expect(find.text('Find more stays on Booking.com'), findsOneWidget);
     expect(
-      find.text('Search around Troodos Square for tonight.'),
+      find.byTooltip('Search around Troodos Square for tonight.'),
       findsOneWidget,
     );
     expect(find.byKey(const ValueKey('accommodation-empty')), findsOneWidget);
@@ -5009,4 +5020,22 @@ class _RetryLodgingRepository implements LodgingRepository {
       ),
     ];
   }
+}
+
+class _EmptyLodgingStagesController extends StagesController {
+  @override
+  Future<List<TrailStage>> build() async => const [
+    TrailStage(
+      id: 'no-lodging-stage',
+      sequence: 2,
+      name: 'No lodging stage',
+      services: {},
+    ),
+    TrailStage(
+      id: 'nearby-stage',
+      sequence: 1,
+      name: 'Nearby stage',
+      services: {},
+    ),
+  ];
 }

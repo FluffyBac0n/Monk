@@ -1,3 +1,4 @@
+import '../../../core/performance/last_value_cache.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -270,7 +271,22 @@ class _ElevationScreenState extends ConsumerState<ElevationScreen> {
   }
 }
 
-class _ElevationContent extends StatelessWidget {
+class _ElevationSummary {
+  _ElevationSummary(List<RoutePoint> points)
+    : lowest = points.reduce((a, b) => a.altitudeM < b.altitudeM ? a : b),
+      highest = points.reduce((a, b) => a.altitudeM > b.altitudeM ? a : b),
+      totals = calculateElevationTotals(
+        points,
+        minimumChangeM: _minimumElevationChangeM,
+      ),
+      chartPoints = _downsample(points, 900);
+  final RoutePoint lowest;
+  final RoutePoint highest;
+  final ElevationTotals totals;
+  final List<RoutePoint> chartPoints;
+}
+
+class _ElevationContent extends StatefulWidget {
   const _ElevationContent({
     required this.points,
     required this.stages,
@@ -296,10 +312,32 @@ class _ElevationContent extends StatelessWidget {
   final Future<void> Function() onRefresh;
 
   @override
+  State<_ElevationContent> createState() => _ElevationContentState();
+}
+
+class _ElevationContentState extends State<_ElevationContent> {
+  final _fullSummary = LastValueCache<List<RoutePoint>, _ElevationSummary>();
+  final _sectionSummary = LastValueCache<List<RoutePoint>, _ElevationSummary>();
+  final _section =
+      LastValueCache<(List<RoutePoint>, double, double), List<RoutePoint>>();
+  List<RoutePoint> get points => widget.points;
+  List<TrailStage> get stages => widget.stages;
+  TrailDirection get direction => widget.direction;
+  MeasurementFormatter get formatter => widget.formatter;
+  _ElevationScope get scope => widget.scope;
+  int? get selectedStageIndex => widget.selectedStageIndex;
+  TransformationController get transformationController =>
+      widget.transformationController;
+  ValueChanged<_ElevationScope> get onScopeChanged => widget.onScopeChanged;
+  double? get gpsRouteDistanceKm => widget.gpsRouteDistanceKm;
+  Future<void> Function() get onRefresh => widget.onRefresh;
+  @override
   Widget build(BuildContext context) {
-    final profileLowest = points.reduce(
-      (a, b) => a.altitudeM < b.altitudeM ? a : b,
+    final fullSummary = _fullSummary.get(
+      points,
+      () => _ElevationSummary(points),
     );
+    final profileLowest = fullSummary.lowest;
     final totalDistance = points.last.distanceKm;
     final selectedRange = selectedStageIndex == null
         ? null
@@ -311,10 +349,17 @@ class _ElevationContent extends StatelessWidget {
           );
     final stagePoints = selectedRange == null
         ? const <RoutePoint>[]
-        : elevationSection(
-            points,
-            startDistanceKm: selectedRange.startCanonicalKm,
-            endDistanceKm: selectedRange.endCanonicalKm,
+        : _section.get(
+            (
+              points,
+              selectedRange.startCanonicalKm,
+              selectedRange.endCanonicalKm,
+            ),
+            () => elevationSection(
+              points,
+              startDistanceKm: selectedRange.startCanonicalKm,
+              endDistanceKm: selectedRange.endCanonicalKm,
+            ),
           );
     final hasStageProfile =
         selectedRange != null &&
@@ -323,24 +368,15 @@ class _ElevationContent extends StatelessWidget {
     final effectiveScope = scope == _ElevationScope.stage && hasStageProfile
         ? _ElevationScope.stage
         : _ElevationScope.fullTrail;
-    final metricPoints = effectiveScope == _ElevationScope.stage
-        ? stagePoints
-        : points;
-    final metricHighest = metricPoints.reduce(
-      (a, b) => a.altitudeM > b.altitudeM ? a : b,
-    );
+    final summary = effectiveScope == _ElevationScope.stage
+        ? _sectionSummary.get(stagePoints, () => _ElevationSummary(stagePoints))
+        : fullSummary;
+    final metricHighest = summary.highest;
     final metricDistance = effectiveScope == _ElevationScope.stage
         ? selectedRange!.distanceKm
         : totalDistance;
-    final displayedProfilePoints = effectiveScope == _ElevationScope.stage
-        ? stagePoints
-        : points;
-    final displayedHighest = displayedProfilePoints.reduce(
-      (a, b) => a.altitudeM > b.altitudeM ? a : b,
-    );
-    final displayedLowest = displayedProfilePoints.reduce(
-      (a, b) => a.altitudeM < b.altitudeM ? a : b,
-    );
+    final displayedHighest = summary.highest;
+    final displayedLowest = summary.lowest;
     final chartDistanceOffset = effectiveScope == _ElevationScope.stage
         ? selectedRange!.startChartKm
         : 0.0;
@@ -350,10 +386,7 @@ class _ElevationContent extends StatelessWidget {
     double chartDistanceForCanonical(double canonicalDistanceKm) =>
         direction.distanceFromStart(canonicalDistanceKm, totalDistance) -
         chartDistanceOffset;
-    final elevationTotals = calculateElevationTotals(
-      metricPoints,
-      minimumChangeM: _minimumElevationChangeM,
-    );
+    final elevationTotals = summary.totals;
     final stageElevationTotals = _stageElevationTotals(
       stages: stages,
       scope: effectiveScope,
@@ -370,7 +403,7 @@ class _ElevationContent extends StatelessWidget {
     final totalDescentM = direction.isReversed
         ? forwardAscentM
         : forwardDescentM;
-    final chartPoints = _downsample(displayedProfilePoints, 900);
+    final chartPoints = summary.chartPoints;
     final selectedStage =
         selectedStageIndex != null &&
             selectedStageIndex! >= 0 &&
@@ -1066,6 +1099,7 @@ class _ElevationBottomNavigationBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return EurotrexChromeTheme.navigationBar(
+      height: EurotrexChromeTheme.navigationHeight(context),
       surfaceKey: const ValueKey('elevation-bottom-navigation'),
       contentKey: const ValueKey('elevation-bottom-navigation-size'),
       child: Row(
@@ -1195,19 +1229,22 @@ class _ElevationBottomAction extends StatelessWidget {
                   const SizedBox(height: 1),
                   SizedBox(
                     width: double.infinity,
-                    height: 11,
+                    height: EurotrexChromeTheme.navigationLabelHeight(context),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 3),
-                      child: Text(
-                        visibleLabel,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: foreground,
-                          fontSize: 9,
-                          fontWeight: FontWeight.w700,
-                          height: 1,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          visibleLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: foreground,
+                            fontSize: 9,
+                            fontWeight: FontWeight.w700,
+                            height: 1,
+                          ),
                         ),
                       ),
                     ),

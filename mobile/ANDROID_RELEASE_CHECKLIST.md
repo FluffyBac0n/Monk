@@ -1,5 +1,24 @@
 # Android Release Checklist
 
+## Internal testing artifact — 22 November 2026
+
+- Signed and verified candidate: **1.0.0 (4)**, package `com.eurotrex.e4`.
+- Build used an explicit version override; `pubspec.yaml` remains `1.0.0+3`.
+- Upload file: `build/releases/1.0.0+4/EuroTrex-1.0.0+4.aab`.
+- Bundletool validation, upload-certificate match, non-debuggable manifest,
+  required ABIs, 16 KB ZIP/ELF alignment and absence of configured simulator
+  credentials passed. Production releases retain Play Integrity.
+- Validation, checksum, source-file hashes, mapping and release notes are
+  retained alongside the AAB.
+- QA: 290 shared tests; nine distinct Android native GPS/map/report scenarios;
+  nine distinct iOS scenarios; permission/service recovery checked; analysis clean.
+- **Not uploaded.** The user requested the AAB for manual upload. The highest
+  Play version code could not be checked with the available account; confirm
+  code 4 is unused before uploading to the existing internal track.
+- Physical-device GPS/photo/production-attestation testing remains outstanding.
+
+Earlier entries below are historical, not the status of this candidate.
+
 ## Internal testing update - 15 October 2026
 
 The current release candidate is **1.0.0 (3)** for `com.eurotrex.e4`.

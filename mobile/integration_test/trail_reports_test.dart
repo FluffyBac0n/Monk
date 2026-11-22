@@ -73,6 +73,13 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      final photo = tester.widget<Image>(find.byType(Image).first);
+      expect(photo.image, isA<ResizeImage>());
+      expect(
+        (photo.image as ResizeImage).width,
+        lessThanOrEqualTo(188 * tester.view.devicePixelRatio + 1),
+      );
+      expect(await File(draft.photos.single).exists(), isTrue);
       await tester.scrollUntilVisible(
         find.text('Send report'),
         350,
@@ -80,12 +87,7 @@ void main() {
       );
       await tester.tap(find.text('Send report'));
       await tester.pumpAndSettle();
-      expect(
-        find.text(
-          'Add a description, choose a location, and check the optional email.',
-        ),
-        findsOneWidget,
-      );
+      expect(find.text('Add a description of the problem.'), findsOneWidget);
       final description = find.byWidgetPredicate(
         (widget) =>
             widget is TextField &&

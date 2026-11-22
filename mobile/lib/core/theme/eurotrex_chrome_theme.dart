@@ -3,6 +3,15 @@ import 'package:flutter/material.dart';
 import 'eurotrex_palette.dart';
 
 abstract final class EurotrexChromeTheme {
+  static double navigationLabelHeight(BuildContext context) =>
+      (MediaQuery.textScalerOf(context).scale(9) + 2).clamp(
+        11.0,
+        double.infinity,
+      );
+
+  static double navigationHeight(BuildContext context) =>
+      47 + navigationLabelHeight(context);
+
   static const headerGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,

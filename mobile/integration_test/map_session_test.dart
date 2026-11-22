@@ -404,7 +404,8 @@ void main() {
       final returned = await map.getCameraState();
       expect(returned.zoom, closeTo(15, .01));
       expect(returned.bearing, closeTo(beforeLeaving.bearing, .01));
-      expect(returned.pitch, closeTo(beforeLeaving.pitch, .01));
+      // Each map visit starts in 2D, while retaining its bearing and layers.
+      expect(returned.pitch, closeTo(0, .01));
       expect(returned.center.coordinates.lat, closeTo(34.89, .00001));
       expect(returned.center.coordinates.lng, closeTo(32.867, .00001));
       expect(await map.style.getStyleURI(), MapBackground.satellite.styleUri);

@@ -57,6 +57,7 @@ Widget _reportMenuItem(IconData icon, String title) => Row(
 
 class _ReportPane extends StatelessWidget {
   const _ReportPane({
+    super.key,
     required this.title,
     required this.icon,
     required this.children,
@@ -210,6 +211,11 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
   late ReportDraft draft;
   late TextEditingController description, contact;
   bool busy = false;
+  bool _submitted = false, _draftSaved = false, _saving = false;
+  int _saveRevision = 0;
+  final _descriptionKey = GlobalKey();
+  final _locationKey = GlobalKey();
+  final _contactKey = GlobalKey();
   String? error;
   Future<void> _saves = Future.value();
   @override
@@ -241,8 +247,37 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
     draft.contactEmail = contact.text;
     final snapshot = ReportDraft.fromJson(draft.toJson());
     final store = ref.read(reportStoreProvider);
+    final revision = ++_saveRevision;
+    if (mounted) {
+      setState(() {
+        _saving = true;
+        _draftSaved = false;
+      });
+    }
     _saves = _saves.catchError((_) {}).then((_) => store.save(snapshot));
-    return _saves;
+    return _saves.then(
+      (_) {
+        if (mounted && revision == _saveRevision) {
+          setState(() {
+            _saving = false;
+            _draftSaved = snapshot.editable;
+            if (error ==
+                'Your draft could not be saved. Please free some device storage.') {
+              error = null;
+            }
+          });
+        }
+      },
+      onError: (Object failure, StackTrace stack) {
+        if (mounted && revision == _saveRevision) {
+          setState(() {
+            _saving = false;
+            _draftSaved = false;
+          });
+        }
+        return Future<void>.error(failure, stack);
+      },
+    );
   }
 
   void autosave() {
@@ -372,10 +407,28 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
     // Sending confirms the displayed GPS/pin; no separate checkbox is needed.
     draft.locationConfirmed = draft.latitude != null && draft.longitude != null;
     if (!draft.valid) {
-      setState(
-        () => error =
-            'Add a description, choose a location, and check the optional email.',
-      );
+      setState(() {
+        _submitted = true;
+        error = draft.photos.length > 3
+            ? 'You can attach up to three photos.'
+            : null;
+      });
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return;
+      final target = !draft.hasValidDescription
+          ? _descriptionKey
+          : !draft.hasValidLocation
+          ? _locationKey
+          : _contactKey;
+      if (target.currentContext case final targetContext?) {
+        if (!targetContext.mounted) return;
+        await Scrollable.ensureVisible(
+          targetContext,
+          alignment: 0.15,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOut,
+        );
+      }
       return;
     }
     setState(() {
@@ -413,284 +466,334 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
       data: _reportTheme(Theme.of(context)),
       child: Scaffold(
         appBar: EurotrexChromeTheme.appBar(
-          title: _reportTitle(t('Report trail problems')),
+          title: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _reportTitle(t('Report trail problems')),
+              if (_saving || _draftSaved)
+                Text(
+                  t(_saving ? 'Saving draft…' : 'Draft saved'),
+                  key: const ValueKey('report-save-status'),
+                  style: const TextStyle(fontSize: 11, color: Colors.white70),
+                ),
+            ],
+          ),
         ),
         body: SafeArea(
           top: false,
-          child: ListView(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(18, 20, 18, 24),
-            children: [
-              _ReportPane(
-                title: t('Problem'),
-                icon: Icons.warning_amber_rounded,
-                children: [
-                  DropdownButtonFormField<String>(
-                    dropdownColor: _reportSurface,
-                    borderRadius: BorderRadius.circular(16),
-                    icon: const Icon(
-                      Icons.keyboard_arrow_down_rounded,
-                      color: EurotrexPalette.blue,
-                    ),
-                    style: const TextStyle(
-                      color: EurotrexPalette.navy,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                    ),
-                    initialValue: draft.category,
-                    decoration: InputDecoration(labelText: t('Problem type')),
-                    items: [
-                      for (final entry in reportCategoryLabels.entries)
-                        DropdownMenuItem(
-                          value: entry.key,
-                          child: Row(
-                            children: [
-                              ReportDamageIcon(
-                                category: entry.key,
-                                size: 22,
-                                color: EurotrexPalette.navy,
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  t(entry.value),
-                                  overflow: TextOverflow.ellipsis,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _ReportPane(
+                  title: t('Problem'),
+                  icon: Icons.warning_amber_rounded,
+                  children: [
+                    DropdownButtonFormField<String>(
+                      dropdownColor: _reportSurface,
+                      borderRadius: BorderRadius.circular(16),
+                      icon: const Icon(
+                        Icons.keyboard_arrow_down_rounded,
+                        color: EurotrexPalette.blue,
+                      ),
+                      style: const TextStyle(
+                        color: EurotrexPalette.navy,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      initialValue: draft.category,
+                      decoration: InputDecoration(labelText: t('Problem type')),
+                      items: [
+                        for (final entry in reportCategoryLabels.entries)
+                          DropdownMenuItem(
+                            value: entry.key,
+                            child: Row(
+                              children: [
+                                ReportDamageIcon(
+                                  category: entry.key,
+                                  size: 22,
+                                  color: EurotrexPalette.navy,
                                 ),
-                              ),
-                            ],
-                          ),
-                        ),
-                    ],
-                    isExpanded: true,
-                    onChanged: busy
-                        ? null
-                        : (v) {
-                            draft.category = v!;
-                            autosave();
-                          },
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: description,
-                    maxLength: 500,
-                    minLines: 3,
-                    maxLines: 5,
-                    enabled: !busy,
-                    decoration: InputDecoration(
-                      labelText: t('What is the problem?'),
-                      hintText: t(
-                        'Describe what happened and what needs attention.',
-                      ),
-                    ),
-                    onChanged: (_) => autosave(),
-                  ),
-
-                  const SizedBox(height: 20),
-                  DropdownButtonFormField<String>(
-                    dropdownColor: _reportSurface,
-                    borderRadius: BorderRadius.circular(16),
-                    icon: const Icon(
-                      Icons.keyboard_arrow_down_rounded,
-                      color: EurotrexPalette.blue,
-                    ),
-                    style: const TextStyle(
-                      color: EurotrexPalette.navy,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                    ),
-                    initialValue: draft.passability,
-                    decoration: InputDecoration(
-                      labelText: t('Can hikers pass?'),
-                    ),
-                    items: [
-                      for (final entry in reportAccessLabels.entries)
-                        DropdownMenuItem(
-                          value: entry.key,
-                          child: Text(t(entry.value)),
-                        ),
-                    ],
-                    onChanged: busy
-                        ? null
-                        : (v) {
-                            draft.passability = v!;
-                            autosave();
-                          },
-                  ),
-                ],
-              ),
-              const SizedBox(height: 18),
-              _ReportPane(
-                title: t('Location'),
-                icon: Icons.location_on_outlined,
-                children: [
-                  if (draft.latitude != null)
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: _reportSurface,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        '${draft.latitude!.toStringAsFixed(6)}, ${draft.longitude!.toStringAsFixed(6)}${draft.accuracyM == null ? '' : ' · ±${draft.accuracyM!.round()} m'}',
-                        style: const TextStyle(
-                          color: EurotrexPalette.navy,
-                          fontSize: 15,
-                          height: 1.5,
-                        ),
-                      ),
-                    ),
-                  const SizedBox(height: 16),
-                  Wrap(
-                    spacing: 12,
-                    runSpacing: 8,
-                    children: [
-                      OutlinedButton.icon(
-                        onPressed: busy ? null : locate,
-                        icon: const Icon(Icons.my_location),
-                        label: Text(t('Use GPS')),
-                      ),
-                      OutlinedButton.icon(
-                        onPressed: busy ? null : chooseLocation,
-                        icon: const Icon(Icons.edit_location_alt_outlined),
-                        label: Text(t('Choose on map')),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              const SizedBox(height: 18),
-              _ReportPane(
-                title: t('Photos'),
-                icon: Icons.photo_library_outlined,
-                detail: '${draft.photos.length}/3',
-                children: [
-                  Wrap(
-                    spacing: 12,
-                    runSpacing: 12,
-                    children: [
-                      for (final path in draft.photos)
-                        SizedBox(
-                          width: 94,
-                          height: 112,
-                          child: Stack(
-                            children: [
-                              Positioned.fill(
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(14),
-                                  child: Image.file(
-                                    File(path),
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (_, _, _) =>
-                                        const Icon(Icons.broken_image),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    t(entry.value),
+                                    overflow: TextOverflow.ellipsis,
                                   ),
                                 ),
-                              ),
-                              Positioned(
-                                right: 0,
-                                top: 0,
-                                child: IconButton.filled(
-                                  tooltip: t('Remove photo'),
-                                  onPressed: busy
-                                      ? null
-                                      : () async {
-                                          setState(
-                                            () => draft.photos = draft.photos
-                                                .where((p) => p != path)
-                                                .toList(),
-                                          );
-                                          await save();
-                                          await File(path).delete();
-                                        },
-                                  icon: const Icon(Icons.close, size: 18),
-                                ),
-                              ),
-                            ],
+                              ],
+                            ),
+                          ),
+                      ],
+                      isExpanded: true,
+                      onChanged: busy
+                          ? null
+                          : (v) {
+                              draft.category = v!;
+                              autosave();
+                            },
+                    ),
+                    const SizedBox(height: 16),
+                    TextField(
+                      key: _descriptionKey,
+                      controller: description,
+                      maxLength: 500,
+                      minLines: 3,
+                      maxLines: 5,
+                      enabled: !busy,
+                      decoration: InputDecoration(
+                        labelText: t('What is the problem?'),
+                        errorText: _submitted && !draft.hasValidDescription
+                            ? t('Add a description of the problem.')
+                            : null,
+                        hintText: t(
+                          'Describe what happened and what needs attention.',
+                        ),
+                      ),
+                      onChanged: (_) => autosave(),
+                    ),
+
+                    const SizedBox(height: 20),
+                    DropdownButtonFormField<String>(
+                      dropdownColor: _reportSurface,
+                      borderRadius: BorderRadius.circular(16),
+                      icon: const Icon(
+                        Icons.keyboard_arrow_down_rounded,
+                        color: EurotrexPalette.blue,
+                      ),
+                      style: const TextStyle(
+                        color: EurotrexPalette.navy,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      initialValue: draft.passability,
+                      decoration: InputDecoration(
+                        labelText: t('Can hikers pass?'),
+                      ),
+                      items: [
+                        for (final entry in reportAccessLabels.entries)
+                          DropdownMenuItem(
+                            value: entry.key,
+                            child: Text(t(entry.value)),
+                          ),
+                      ],
+                      onChanged: busy
+                          ? null
+                          : (v) {
+                              draft.passability = v!;
+                              autosave();
+                            },
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                _ReportPane(
+                  key: _locationKey,
+                  title: t('Location'),
+                  icon: Icons.location_on_outlined,
+                  children: [
+                    if (_submitted && !draft.hasValidLocation)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Text(
+                          t('Choose a location for the problem.'),
+                          key: const ValueKey('report-location-error'),
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.error,
                           ),
                         ),
-                    ],
-                  ),
-                  if (draft.photos.isNotEmpty) const SizedBox(height: 16),
-                  if (draft.photos.length < 3)
+                      ),
+                    if (draft.latitude != null)
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: _reportSurface,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          '${draft.latitude!.toStringAsFixed(6)}, ${draft.longitude!.toStringAsFixed(6)}${draft.accuracyM == null ? '' : ' · ±${draft.accuracyM!.round()} m'}',
+                          style: const TextStyle(
+                            color: EurotrexPalette.navy,
+                            fontSize: 15,
+                            height: 1.5,
+                          ),
+                        ),
+                      ),
+                    const SizedBox(height: 16),
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 8,
+                      children: [
+                        OutlinedButton.icon(
+                          onPressed: busy ? null : locate,
+                          icon: const Icon(Icons.my_location),
+                          label: Text(t('Use GPS')),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: busy ? null : chooseLocation,
+                          icon: const Icon(Icons.edit_location_alt_outlined),
+                          label: Text(t('Choose on map')),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                _ReportPane(
+                  title: t('Photos'),
+                  icon: Icons.photo_library_outlined,
+                  detail: '${draft.photos.length}/3',
+                  children: [
                     Wrap(
                       spacing: 12,
                       runSpacing: 12,
                       children: [
-                        OutlinedButton.icon(
-                          onPressed: busy
-                              ? null
-                              : () => photo(ImageSource.camera),
-                          icon: const Icon(Icons.camera_alt_outlined),
-                          label: Text(t('Camera')),
-                        ),
-                        OutlinedButton.icon(
-                          onPressed: busy
-                              ? null
-                              : () => photo(ImageSource.gallery),
-                          icon: const Icon(Icons.photo_library_outlined),
-                          label: Text(t('Photo library')),
-                        ),
+                        for (final path in draft.photos)
+                          SizedBox(
+                            width: 94,
+                            height: 112,
+                            child: Stack(
+                              children: [
+                                Positioned.fill(
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(14),
+                                    child: Image.file(
+                                      File(path),
+                                      cacheWidth:
+                                          (188 *
+                                                  MediaQuery.devicePixelRatioOf(
+                                                    context,
+                                                  ))
+                                              .ceil(),
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (_, _, _) =>
+                                          const Icon(Icons.broken_image),
+                                    ),
+                                  ),
+                                ),
+                                Positioned(
+                                  right: 0,
+                                  top: 0,
+                                  child: IconButton.filled(
+                                    tooltip: t('Remove photo'),
+                                    onPressed: busy
+                                        ? null
+                                        : () async {
+                                            setState(
+                                              () => draft.photos = draft.photos
+                                                  .where((p) => p != path)
+                                                  .toList(),
+                                            );
+                                            await save();
+                                            await File(path).delete();
+                                          },
+                                    icon: const Icon(Icons.close, size: 18),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                       ],
                     ),
-                ],
-              ),
-              const SizedBox(height: 24),
-              TextField(
-                controller: contact,
-                enabled: !busy,
-                keyboardType: TextInputType.emailAddress,
-                maxLength: 254,
-                decoration: InputDecoration(
-                  labelText: t('Email for follow-up (optional)'),
+                    if (draft.photos.isNotEmpty) const SizedBox(height: 16),
+                    if (draft.photos.length < 3)
+                      Wrap(
+                        spacing: 12,
+                        runSpacing: 12,
+                        children: [
+                          OutlinedButton.icon(
+                            onPressed: busy
+                                ? null
+                                : () => photo(ImageSource.camera),
+                            icon: const Icon(Icons.camera_alt_outlined),
+                            label: Text(t('Camera')),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: busy
+                                ? null
+                                : () => photo(ImageSource.gallery),
+                            icon: const Icon(Icons.photo_library_outlined),
+                            label: Text(t('Photo library')),
+                          ),
+                        ],
+                      ),
+                  ],
                 ),
-                onChanged: (_) => autosave(),
-              ),
-              Text(
-                style: const TextStyle(
-                  color: EurotrexPalette.navy,
-                  fontSize: 12,
-                  height: 1.5,
+                const SizedBox(height: 24),
+                TextField(
+                  key: _contactKey,
+                  controller: contact,
+                  enabled: !busy,
+                  keyboardType: TextInputType.emailAddress,
+                  maxLength: 254,
+                  decoration: InputDecoration(
+                    labelText: t('Email for follow-up (optional)'),
+                    errorText: _submitted && !draft.hasValidEmail
+                        ? t('Enter a valid email or leave it empty.')
+                        : null,
+                  ),
+                  onChanged: (_) => autosave(),
                 ),
-                t(
-                  'Your location, description and photos will be shared with the assigned trail team and may be forwarded to the responsible authority. Your email is excluded from exports by default.',
-                ),
-              ),
-              const SizedBox(height: 20),
-              if (error != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: Text(
-                    t(error!),
-                    style: const TextStyle(color: Colors.red),
+                Text(
+                  style: const TextStyle(
+                    color: EurotrexPalette.navy,
+                    fontSize: 12,
+                    height: 1.5,
+                  ),
+                  t(
+                    'Your location, description and photos will be shared with the assigned trail team and may be forwarded to the responsible authority. Your email is excluded from exports by default.',
                   ),
                 ),
-              FilledButton.icon(
-                onPressed: busy ? null : submit,
-                icon: const Icon(Icons.send_outlined),
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(52),
+                const SizedBox(height: 20),
+                if (error != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Text(
+                      t(error!),
+                      style: const TextStyle(color: Colors.red),
+                    ),
+                  ),
+                FilledButton.icon(
+                  onPressed: busy ? null : submit,
+                  icon: const Icon(Icons.send_outlined),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(52),
+                  ),
+                  label: Text(t('Send report')),
                 ),
-                label: Text(t('Send report')),
-              ),
-              TextButton(
-                onPressed: busy
-                    ? null
-                    : () async {
-                        await save();
-                        if (context.mounted) Navigator.of(context).pop();
-                      },
-                child: Text(t('Save draft')),
-              ),
-              Text(
-                style: const TextStyle(
-                  color: EurotrexPalette.navy,
-                  fontSize: 12,
-                  height: 1.5,
+                TextButton(
+                  onPressed: busy
+                      ? null
+                      : () async {
+                          try {
+                            await save();
+                            if (context.mounted) Navigator.of(context).pop();
+                          } catch (_) {
+                            if (mounted) {
+                              setState(
+                                () => error =
+                                    'Your draft could not be saved. Please free some device storage.',
+                              );
+                            }
+                          }
+                        },
+                  child: Text(t('Save draft')),
                 ),
-                t(
-                  'Offline? Your report and photos stay on this device and upload when you reopen the app with a connection.',
+                Text(
+                  style: const TextStyle(
+                    color: EurotrexPalette.navy,
+                    fontSize: 12,
+                    height: 1.5,
+                  ),
+                  t(
+                    'Offline? Your report and photos stay on this device and upload when you reopen the app with a connection.',
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
