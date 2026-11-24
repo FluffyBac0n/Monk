@@ -2,7 +2,9 @@ import {initializeApp} from 'firebase-admin/app';
 import {getAuth} from 'firebase-admin/auth';
 import {FieldValue, GeoPoint, Timestamp, getFirestore} from 'firebase-admin/firestore';
 import {getStorage} from 'firebase-admin/storage';
-import {onCall, HttpsError} from 'firebase-functions/v2/https';
+import {onCall, onRequest, HttpsError} from 'firebase-functions/v2/https';
+import {defineSecret, defineString} from 'firebase-functions/params';
+import {createCommerceService} from './commerce-service.js';
 import {onSchedule} from 'firebase-functions/v2/scheduler';
 import {createHash} from 'node:crypto';
 import sharp from 'sharp';
@@ -31,6 +33,18 @@ const callable = (handler) => onCall(options, async (request) => {
   }
 });
 const era = createEraService({db,bucket,authService:getAuth()});
+const revenueCatKey = defineSecret('REVENUECAT_SECRET_API_KEY');
+const revenueCatWebhookSecret = defineSecret('REVENUECAT_WEBHOOK_SECRET');
+const revenueCatAppIds = defineString('REVENUECAT_APP_IDS', {default: ''});
+const commerce = createCommerceService({db, authService: getAuth(),
+  apiKey: () => revenueCatKey.value(), webhookSecret: () => revenueCatWebhookSecret.value(),
+  appIds: () => revenueCatAppIds.value().split(',').map(id => id.trim()).filter(Boolean)});
+export const registerCommerceCustomer = onCall({...options, secrets: [revenueCatKey]}, commerce.register);
+export const deleteCommerceAccount = onCall({...options, secrets: [revenueCatKey]}, commerce.deleteAccount);
+export const revenueCatWebhook = onRequest({region: 'europe-west1', invoker: 'public',
+  maxInstances: 5, timeoutSeconds: 120, secrets: [revenueCatKey, revenueCatWebhookSecret]}, commerce.webhook);
+export const retryCommerceJobs = onSchedule({region: 'europe-west1', schedule: 'every 15 minutes',
+  timeoutSeconds: 540, maxInstances: 1, secrets: [revenueCatKey]}, commerce.retry);
 export const ensureIncidentReferences = callable(createIncidentReferences({db, permission:era.permission}));
 export const searchEraAudit = callable(era.searchEraAudit);
 export const exportEraVerifiedRoute = callable(era.exportEraVerifiedRoute);

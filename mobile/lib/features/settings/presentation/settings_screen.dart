@@ -1,4 +1,6 @@
 import '../../../core/database/trail_release_repository.dart';
+import '../../commerce/presentation/commerce_controller.dart';
+import '../../commerce/presentation/commerce_screens.dart';
 import '../../trail/presentation/trail_direction_controller.dart';
 import '../../trails/presentation/selected_trail.dart';
 import 'dart:convert';
@@ -49,6 +51,22 @@ class SettingsScreen extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
           children: [
+            if (ref.watch(commerceConfigProvider).enabled) ...[
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.account_circle_outlined),
+                  title: Text(l10n.t('Account & purchases')),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(
+                      builder: (_) => const AccountPurchasesScreen(),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+            ],
             _SettingsCard(
               key: const ValueKey('trail-direction-settings'),
               icon: Icons.route_outlined,
@@ -487,7 +505,7 @@ class _OfflineAccessSetting extends ConsumerWidget {
             asyncState: offlineMap,
             canDownload: routePoints.isNotEmpty,
             onDownload: () =>
-                ref.read(offlineMapProvider.notifier).download(routePoints),
+                downloadMapWithPurchase(context, ref, routePoints),
             onRefresh: () => ref.read(offlineMapProvider.notifier).refresh(),
             onDelete: () => _confirmDeleteOfflineMap(context, ref),
           ),

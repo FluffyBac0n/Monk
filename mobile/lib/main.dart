@@ -1,4 +1,6 @@
 import 'package:firebase_app_check/firebase_app_check.dart';
+import 'package:app_links/app_links.dart';
+import 'features/commerce/domain/commerce_config.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
@@ -12,6 +14,7 @@ import 'firebase_options.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  if (CommerceConfig.environment.enabled) AppLinks();
 
   if (mapboxAccessToken.isNotEmpty) {
     MapboxOptions.setAccessToken(mapboxAccessToken);

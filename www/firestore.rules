@@ -432,6 +432,16 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    match /commerceAccess/{customerId} {
+      allow get: if hasVerifiedEmail() && request.auth.uid == customerId;
+      allow list, write: if false;
+    }
+
+    match /commerceConfig/public {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

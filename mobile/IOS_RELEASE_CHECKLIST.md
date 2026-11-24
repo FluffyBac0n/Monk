@@ -1,5 +1,71 @@
 # iOS Release Checklist
 
+## Symbol warning repair — 24 November 2026
+
+- Build 5's `objective_c.framework` has UUID
+  `F7D858EC-C8A1-3A41-9DC0-9D97A821E0D8`. Its retained native object files
+  contain real debug information. Generated a matching dSYM, verified its DWARF
+  data with Apple's tools, and added it to the local `build/ios/archive/Runner.xcarchive`.
+  Every app file's SHA-256 remained unchanged. The original distribution IPA
+  and versioned archive ZIP remain untouched.
+- The recovered symbols and app-file hashes are retained under
+  `build/releases/ios/1.0.0+5/symbol-repair/`. This is a local recovery, not a
+  claim that Apple has received additional symbols for the published build.
+- Runner now runs **Preserve Native Asset Symbols** after Flutter embeds native
+  assets in device Release/Profile builds. It generates `objective_c.framework.dSYM`
+  in Xcode's dSYM output directory. It checks UUID/architecture equality, real
+  DWARF compilation units and `dwarfdump --verify`; missing debug information fails
+  the build rather than producing an empty placeholder. Debug/simulator builds
+  are unaffected. No dependency versions or app functionality changed.
+- MapboxCommon 24.26.0 (`8C1DD99F-AD89-32D1-A44D-21E61EC71F6C`) and
+  MapboxCoreMaps 11.26.0 (`CBAE4646-A5F8-37A5-BE38-9ECA61AC554C`) are prebuilt,
+  private frameworks without supplied dSYMs. [Mapbox confirms this policy](https://github.com/mapbox/mapbox-maps-ios/issues/2229).
+  Their upload warnings remain expected unless Mapbox supplies matching symbols.
+  Changing CocoaPods debug settings cannot reconstruct private debug information.
+- Native-symbol regression checks:
+  `python3 -m unittest discover -s mobile/ios/scripts -p 'test_*.py' -v`.
+  Tests compile real Mach-O fixtures and check matching UUIDs, repeat runs,
+  replacement of stale symbols, preservation of the binary and rejection of
+  missing debug data without deleting valid prior symbols.
+- Before uploading the next release, confirm `objective_c.framework.dSYM` is
+  present in that exact archive and passes the generator's validation. Continue
+  uploading all available symbols; do not disable symbol uploads to hide the
+  two Mapbox warnings. [Apple's symbol guidance](https://developer.apple.com/documentation/xcode/building-your-app-to-include-debugging-information).
+
+## TestFlight candidate — 24 November 2026
+
+- Payment-enabled candidate **1.0.0 (5)** for `com.eurotrex.e4`, team
+  `5B7KGRSAGA`, built with Xcode/iOS SDK 27.2 and minimum iOS 15.
+- App Store IPA exported with a valid distribution signature/profile,
+  `get-task-allow=false`, production App Attest and the Firebase associated
+  domain. 29 privacy manifests are packaged. Evidence is retained under
+  `build/releases/ios/1.0.0+5/`.
+- Apple validation succeeded and Xcode upload completed. Apple processing is
+  complete; build 5 is **Testing** in **EuroTrex Internal**. The user accepted
+  the scoped Developer invitation and is **Invited** as an internal tester.
+  The user installed build 5 through TestFlight on the iPhone and confirmed
+  that the home screen opens successfully. This verifies this launch only,
+  not a full physical-device regression or permanent resolution of the old crash.
+- Both validation/upload reported missing dSYMs for MapboxCommon,
+  MapboxCoreMaps and objective_c. These are warnings, not upload failures;
+  library crash symbolication may be incomplete.
+- Created approved EuroTrex Internal group with automatic distribution off.
+  Added only the user's approved personal Apple Account. Certificate access
+  and app-creation permission remain disabled.
+- Completed encryption declaration as standard encryption, with the user's
+  explicit confirmation that this beta is for testing outside France. Revisit
+  before any France or worldwide distribution; no public release was submitted.
+- Commerce backend, passwordless-email settings and account support pages
+  are live. RevenueCat dashboard webhook TEST returned HTTP 200. Sales remain
+  paused pending a real-device store check.
+- Latest disposable iOS native smoke test: RevenueCat connection/customer
+  lookup passed; Apple product retrieval still failed with SDK error 23.
+  No purchase, restore, price or entitlement delivery is validated against
+  Apple. The disposable simulator was removed; normal simulators preserved.
+- Confirmed payment blocker: Paid Apps Agreement is Pending User Info, banking
+  is Processing, and two U.S. tax forms show Missing Tax Info. The Account Holder
+  must complete those forms and await Active status before store retesting.
+
 ## TestFlight candidate — 22 November 2026
 
 - Release archive: **1.0.0 (4)**, `com.eurotrex.e4`, team `5B7KGRSAGA`

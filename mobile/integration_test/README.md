@@ -1,3 +1,17 @@
+For an opt-in **real RevenueCat/store catalogue** check, use a disposable iOS
+simulator and the ignored local commerce configuration:
+
+```sh
+flutter test integration_test/commerce_store_smoke_test.dart -d <disposable-simulator-id> --dart-define-from-file=env.local.json --dart-define-from-file=commerce.local.json --dart-define=COMMERCE_STORE_SMOKE=true
+```
+
+This checks the public SDK key, customer lookup, and the configured Cyprus E4
+offering/package/product and store price. It does not purchase, restore, enable
+sales, or access Firebase. A successful catalogue check does not prove checkout,
+restoration, entitlement delivery, or cross-platform access. Without the explicit
+opt-in, this test is skipped. Actual sandbox purchases still require store setup
+and a sandbox tester.
+
 Run POI directions checks from `mobile/`, with the local environment file:
 
 ```sh

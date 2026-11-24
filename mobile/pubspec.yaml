@@ -60,6 +60,8 @@ dependencies:
   image: ^4.10.1
   uuid: ^4.6.0
   crypto: ^3.0.7
+  purchases_flutter: ^11.0.4
+  app_links: ^6.4.1
 
 dev_dependencies:
   integration_test:

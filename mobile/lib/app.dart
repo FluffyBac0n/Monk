@@ -1,4 +1,5 @@
 import 'features/reports/data/report_sync.dart';
+import 'features/commerce/presentation/commerce_link_listener.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -21,6 +22,8 @@ class EuroTrexApp extends ConsumerWidget {
     final settings = ref.watch(appSettingsProvider);
     final legalConsent = ref.watch(legalConsentProvider);
     return MaterialApp(
+      navigatorKey: commerceNavigatorKey,
+      builder: (context, child) => CommerceLinkListener(child: child!),
       onGenerateTitle: (context) => context.l10n.t('EUROTREX'),
       debugShowCheckedModeBanner: false,
       locale: Locale(settings.language.code),

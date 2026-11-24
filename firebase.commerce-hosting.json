@@ -1,0 +1,16 @@
+{
+  "hosting": {
+    "site": "eurotrex",
+    "public": "commerce-hosting",
+    "ignore": ["**/.*", "**/node_modules/**"],
+    "cleanUrls": true,
+    "headers": [{
+      "source": "/account/**",
+      "headers": [
+        {"key": "X-Content-Type-Options", "value": "nosniff"},
+        {"key": "Referrer-Policy", "value": "no-referrer"},
+        {"key": "Cache-Control", "value": "public, max-age=300"}
+      ]
+    }]
+  }
+}

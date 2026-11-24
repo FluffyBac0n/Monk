@@ -1,3 +1,4 @@
+import 'translations_commerce.dart';
 import 'translations_ux.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -151,6 +152,7 @@ class _AppLocalizationsDelegate
 const _translations = <String, Map<String, String>>{
   'it': {
     ...itUxTranslations,
+    ...itCommerceTranslations,
     ...itReportTranslations,
     ...itMapTranslations,
     ...itPlannerTranslations,
@@ -160,6 +162,7 @@ const _translations = <String, Map<String, String>>{
   },
   'fr': {
     ...frUxTranslations,
+    ...frCommerceTranslations,
     ...frReportTranslations,
     ...frMapTranslations,
     ...frPlannerTranslations,
@@ -169,6 +172,7 @@ const _translations = <String, Map<String, String>>{
   },
   'de': {
     ...deUxTranslations,
+    ...deCommerceTranslations,
     ...deReportTranslations,
     ...deMapTranslations,
     ...dePlannerTranslations,
@@ -777,6 +781,7 @@ const _translations = <String, Map<String, String>>{
   },
   'es': {
     ...esUxTranslations,
+    ...esCommerceTranslations,
     ...esReportTranslations,
     ...esMapTranslations,
     ...esPlannerTranslations,

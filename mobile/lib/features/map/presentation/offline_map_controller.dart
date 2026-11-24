@@ -1,4 +1,5 @@
 import '../../trails/presentation/selected_trail.dart';
+import '../../commerce/presentation/commerce_controller.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../elevation/domain/route_point.dart';
@@ -15,32 +16,47 @@ final offlineMapProvider =
     );
 
 class OfflineMapController extends AsyncNotifier<OfflineMapState> {
+  int _generation = 0;
+  bool _checkingAccess = false;
   @override
   Future<OfflineMapState> build() {
+    _generation++;
+    _checkingAccess = false;
+    ref.onDispose(() {
+      _generation++;
+    });
     return ref.watch(offlineMapRepositoryProvider).readStatus();
   }
 
   Future<void> download(List<RoutePoint> points) async {
-    if (state.value?.isDownloading == true) return;
+    if (state.value?.isDownloading == true || _checkingAccess) return;
+    final generation = _generation;
+    final trailId = ref.read(selectedTrailIdProvider);
+    final repository = ref.read(offlineMapRepositoryProvider);
+    _checkingAccess = true;
+    final allowed = await ref.read(commerceProvider).canDownload(trailId);
+    if (!ref.mounted || generation != _generation) return;
+    _checkingAccess = false;
+    if (!allowed) return;
     state = const AsyncData(
       OfflineMapState.downloading(progress: 0, completedBytes: 0),
     );
     try {
-      final result = await ref
-          .read(offlineMapRepositoryProvider)
-          .download(
-            points,
-            onProgress: (progress, completedBytes) {
-              state = AsyncData(
-                OfflineMapState.downloading(
-                  progress: progress,
-                  completedBytes: completedBytes,
-                ),
-              );
-            },
+      final result = await repository.download(
+        points,
+        onProgress: (progress, completedBytes) {
+          if (!ref.mounted || generation != _generation) return;
+          state = AsyncData(
+            OfflineMapState.downloading(
+              progress: progress,
+              completedBytes: completedBytes,
+            ),
           );
-      state = AsyncData(result);
+        },
+      );
+      if (ref.mounted && generation == _generation) state = AsyncData(result);
     } catch (_) {
+      if (!ref.mounted || generation != _generation) return;
       final interrupted = state.value;
       state = AsyncData(
         OfflineMapState.failed(

@@ -211,6 +211,7 @@
 				97C146EC1CF9000F007C117D /* Resources */,
 				9705A1C41CF9048500538489 /* Embed Frameworks */,
 				3B06AD1E1E4923F5004D2608 /* Thin Binary */,
+				E4D5A1002026112400000001 /* Preserve Native Asset Symbols */,
 				B0185F37D6AB43F4CD9041EB /* [CP] Embed Pods Frameworks */,
 				5AF528D7B8BC16954EDFD25D /* FlutterFire: "flutterfire bundle-service-file" */,
 			);
@@ -290,6 +291,21 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
+		E4D5A1002026112400000001 /* Preserve Native Asset Symbols */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+			);
+			name = "Preserve Native Asset Symbols";
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -eu\nif [ \"${PLATFORM_NAME}\" != \"iphoneos\" ] || [ \"${CONFIGURATION}\" = \"Debug\" ]; then\n  exit 0\nfi\n/usr/bin/python3 \"${SRCROOT}/scripts/generate_native_dsym.py\" \"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/objective_c.framework/objective_c\" \"${DWARF_DSYM_FOLDER_PATH}/objective_c.framework.dSYM\"\n";
+		};
 		3B06AD1E1E4923F5004D2608 /* Thin Binary */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;

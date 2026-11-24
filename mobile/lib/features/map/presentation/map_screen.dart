@@ -1,4 +1,5 @@
 import '../../accommodation/presentation/lodging_preferences.dart';
+import '../../commerce/presentation/commerce_screens.dart';
 import '../../accommodation/presentation/lodging_bookmark_button.dart';
 import '../../accommodation/presentation/lodging_map_filter_chip.dart';
 import '../../trails/presentation/selected_trail.dart';
@@ -437,8 +438,7 @@ class _OfflineMapSheet extends ConsumerWidget {
           data: (state) => _OfflineMapSheetContent(
             state: state,
             canDownload: points.isNotEmpty,
-            onDownload: () =>
-                ref.read(offlineMapProvider.notifier).download(points),
+            onDownload: () => downloadMapWithPurchase(context, ref, points),
             onRefresh: () => ref.read(offlineMapProvider.notifier).refresh(),
             onDelete: () => _confirmOfflineMapDelete(context, ref),
           ),
