@@ -1,5 +1,12 @@
 // Purchase and email-link UI. English strings are the localization keys.
 const deCommerceTranslations = <String, String>{
+  "Use your downloaded map offline": "Heruntergeladene Karte offline nutzen",
+  "Download again at no extra charge": "Ohne Mehrkosten erneut herunterladen",
+  "One-time purchase": "Einmaliger Kauf",
+
+  "Buy & download": "Kaufen & herunterladen",
+  "Optional. Sign in to use your purchases on iPhone and Android.":
+      "Optional. Melde dich an, um deine Käufe auf iPhone und Android zu nutzen.",
   "Account & purchases": "Konto & Käufe",
   "Your trails, on any device": "Deine Wege auf jedem Gerät",
   "Your account": "Dein Konto",
@@ -69,6 +76,13 @@ const deCommerceTranslations = <String, String>{
       "Konto gelöscht. Store-Käufe werden nicht erstattet.",
 };
 const esCommerceTranslations = <String, String>{
+  "Use your downloaded map offline": "Usa tu mapa descargado sin conexión",
+  "Download again at no extra charge": "Vuelve a descargar sin coste adicional",
+  "One-time purchase": "Compra única",
+
+  "Buy & download": "Comprar y descargar",
+  "Optional. Sign in to use your purchases on iPhone and Android.":
+      "Opcional. Inicia sesión para usar tus compras en iPhone y Android.",
   "Account & purchases": "Cuenta y compras",
   "Your trails, on any device": "Tus rutas en cualquier dispositivo",
   "Your account": "Tu cuenta",
@@ -138,6 +152,14 @@ const esCommerceTranslations = <String, String>{
       "Cuenta eliminada. No se reembolsan las compras de la tienda.",
 };
 const itCommerceTranslations = <String, String>{
+  "Use your downloaded map offline": "Usa la mappa scaricata offline",
+  "Download again at no extra charge":
+      "Scarica di nuovo senza costi aggiuntivi",
+  "One-time purchase": "Acquisto una tantum",
+
+  "Buy & download": "Acquista e scarica",
+  "Optional. Sign in to use your purchases on iPhone and Android.":
+      "Facoltativo. Accedi per usare i tuoi acquisti su iPhone e Android.",
   "Account & purchases": "Account e acquisti",
   "Your trails, on any device": "I tuoi sentieri su ogni dispositivo",
   "Your account": "Il tuo account",
@@ -208,6 +230,15 @@ const itCommerceTranslations = <String, String>{
       "Account eliminato. Gli acquisti dello store non vengono rimborsati.",
 };
 const frCommerceTranslations = <String, String>{
+  "Use your downloaded map offline":
+      "Utilisez votre carte téléchargée hors ligne",
+  "Download again at no extra charge":
+      "Téléchargez à nouveau sans frais supplémentaires",
+  "One-time purchase": "Achat unique",
+
+  "Buy & download": "Acheter et télécharger",
+  "Optional. Sign in to use your purchases on iPhone and Android.":
+      "Facultatif. Connectez-vous pour utiliser vos achats sur iPhone et Android.",
   "Account & purchases": "Compte et achats",
   "Your trails, on any device": "Vos sentiers sur tous vos appareils",
   "Your account": "Votre compte",

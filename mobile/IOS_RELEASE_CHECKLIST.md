@@ -1,5 +1,16 @@
 # iOS Release Checklist
 
+## Commerce retest — 25 November 2026
+
+- Real RevenueCat/Apple product lookup now passes for `cyprus_e4_offline`,
+  offering `default`, package `cyprus_e4`; test storefront price $8.99.
+- User approved enabling the live sales switch; `commerceConfig/public.salesEnabled`
+  is true and was verified by server read. Applies to all payment-enabled builds.
+- Reloaded the normal iOS simulator; Buy & download reaches Apple's account
+  sign-in prompt. Cancellation returned safely without downloading. Completed
+  checkout/restore and purchase webhook delivery still require the user's
+  TestFlight test. Earlier product/contract blockers below are historical.
+
 ## Symbol warning repair — 24 November 2026
 
 - Build 5's `objective_c.framework` has UUID
@@ -27,6 +38,12 @@
   Tests compile real Mach-O fixtures and check matching UUIDs, repeat runs,
   replacement of stale symbols, preservation of the binary and rejection of
   missing debug data without deleting valid prior symbols.
+- Validation completed: all three regression checks passed, and a separate
+  unsigned device Release archive succeeded with 43 dSYM bundles. The archived
+  `objective_c` symbols matched the framework and passed DWARF verification;
+  a scan of all embedded frameworks found only the two expected Mapbox omissions.
+  Evidence: `build/releases/ios/1.0.0+5/symbol-repair/fresh-archive-validation.json`.
+  No replacement TestFlight build was uploaded.
 - Before uploading the next release, confirm `objective_c.framework.dSYM` is
   present in that exact archive and passes the generator's validation. Continue
   uploading all available symbols; do not disable symbol uploads to hide the

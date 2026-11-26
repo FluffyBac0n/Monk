@@ -2,8 +2,53 @@
 
 Implementation status: source integration and isolated tests are available. The
 commerce backend and account support pages were deployed to `eurotrex` on
-24 November 2026. New purchases remain paused (`commerceConfig/public.salesEnabled`
-is false) until live store validation. Runtime prices come from the store.
+24 November 2026. On 25 November the user approved enabling checkout for testing;
+`commerceConfig/public.salesEnabled` is now **true**, verified by a server read.
+This switch affects all payment-enabled builds. Runtime prices come from the store.
+
+### Live store retest — 25 November 2026
+
+- After the user's App Store Connect corrections, the real iOS RevenueCat SDK
+  check passed on a disposable iPhone 17 Pro simulator. Connection/customer lookup,
+  offering `default`, package `cyprus_e4`, product `cyprus_e4_offline` and a positive
+  localized store price all passed. The test storefront returned **$8.99**.
+- The previous SDK 23 / missing-product failure is no longer reproduced.
+  Historical agreement and product failures below describe the earlier state.
+- Initially read `salesEnabled: false`, then changed only that field to true
+  after explicit user approval, using an update-time precondition, and verified
+  the saved value. The simulator's Buy & download action now reaches Apple's
+  Apple Account sign-in prompt. Cancel returned to the purchase screen without
+  starting a download. No credentials were entered.
+- Product retrieval and checkout initiation are verified. A completed purchase,
+  restore, entitlement delivery and transaction-triggered webhook remain unverified;
+  the user is completing the test using the installed TestFlight app.
+- Sanitized evidence: `mobile/build/releases/ios/commerce-readiness/2026-11-25/store-check.txt`.
+  The disposable simulator was removed; the regular simulator's data is preserved.
+- Reloaded the regular iPhone 17 Pro simulator and verified Map → download shows
+  **Buy & download · $8.99** in the unified screen. The simulator remains ready
+  on that screen after cancelling the sandbox sign-in prompt.
+
+### Unified mobile flow — 24 November 2026
+
+- Map download, Settings download and Account & purchases now open the same
+  Offline map screen. It uses the existing gradient header, sand background,
+  rounded white cards and blue controls.
+- Unowned maps show the localized store price with **Buy & download**. A verified
+  entitlement starts the download on the same screen, which displays progress,
+  completion and removal. Purchased maps show **Download map**. Native Apple /
+  Google checkout confirmation remains separate, as required by the stores.
+- Email sign-in is optional and expands inline. Restore retains its explicit
+  confirmation and does not purchase or automatically download a map.
+- Cancellation, unconfirmed payments, retrying a failed download without another
+  purchase, removal confirmation and initially unavailable store recovery have
+  widget coverage. All 309 shared tests passed before the final recovery fix;
+  all nine affected UI tests passed afterward. Analyzer is clean. These tests use
+  fake billing and do not establish a real store purchase.
+- Visually checked the normal iPhone 17 Pro simulator: Settings → Account &
+  purchases, its Offline map action, and Map → download all render correctly.
+  The map entry opens the unified screen directly; optional email expands inline.
+  Store-unavailable retry returns without a UI exception. No real purchase or
+  restore was performed, and no TestFlight replacement was uploaded.
 
 ### Live setup — 24 November 2026
 

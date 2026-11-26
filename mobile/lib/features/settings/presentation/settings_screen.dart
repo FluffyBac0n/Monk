@@ -52,10 +52,31 @@ class SettingsScreen extends ConsumerWidget {
           padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
           children: [
             if (ref.watch(commerceConfigProvider).enabled) ...[
-              Card(
+              Material(
+                color: Colors.white,
+                clipBehavior: Clip.antiAlias,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                  side: const BorderSide(color: EurotrexPalette.paleBlue),
+                ),
                 child: ListTile(
-                  leading: const Icon(Icons.account_circle_outlined),
-                  title: Text(l10n.t('Account & purchases')),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 8,
+                  ),
+                  leading: const CircleAvatar(
+                    radius: 17,
+                    backgroundColor: EurotrexPalette.paleBlue,
+                    child: Icon(
+                      Icons.account_circle_outlined,
+                      size: 19,
+                      color: EurotrexPalette.navy,
+                    ),
+                  ),
+                  title: Text(
+                    l10n.t('Account & purchases'),
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.push(
                     context,
