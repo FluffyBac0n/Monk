@@ -18,10 +18,8 @@ import '../../stages/presentation/stages_controller.dart';
 import '../../stages/presentation/stages_screen.dart';
 import '../domain/trail_summary.dart';
 
-const _ink = Color(0xFF17201B);
 const _green = Color(0xFF277653);
 const _sand = Color(0xFFF4F2EC);
-const _yellow = Color(0xFFF2C94C);
 const _comingSoonBlue = Color(0xFF1565C0);
 
 class TrailsScreen extends ConsumerWidget {
@@ -90,6 +88,8 @@ class TrailsScreen extends ConsumerWidget {
               child: Image.asset(
                 'assets/branding/eurotrex_wordmark.png',
                 key: const ValueKey('landing-eurotrex-wordmark'),
+                color: Colors.white,
+                colorBlendMode: BlendMode.srcIn,
                 width: 138,
                 fit: BoxFit.contain,
                 filterQuality: FilterQuality.high,
@@ -355,36 +355,9 @@ class _TrailCard extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
-                            children: [
-                              Container(
-                                key: ValueKey('trail-card-kind-${trail.id}'),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 3,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: _yellow,
-                                  borderRadius: BorderRadius.circular(7),
-                                ),
-                                child: Text(
-                                  l10n.t('LONG DISTANCE'),
-                                  style: const TextStyle(
-                                    color: _ink,
-                                    fontSize: 9,
-                                    fontWeight: FontWeight.w900,
-                                    letterSpacing: 0.9,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Flexible(
-                                child: _TrailDataStatusBadge(
-                                  trailId: trail.id,
-                                  isOffline: isOffline,
-                                ),
-                              ),
-                            ],
+                          _TrailDataStatusBadge(
+                            trailId: trail.id,
+                            isOffline: isOffline,
                           ),
                           const SizedBox(height: 24),
                           Text(
@@ -396,8 +369,22 @@ class _TrailCard extends StatelessWidget {
                                 ),
                           ),
                           const SizedBox(height: 4),
-                          Text(
-                            l10n.routeDirection(trail.startName, trail.endName),
+                          Text.rich(
+                            TextSpan(
+                              children: [
+                                TextSpan(text: '${l10n.t(trail.startName)}  '),
+                                const WidgetSpan(
+                                  alignment: PlaceholderAlignment.middle,
+                                  child: CustomPaint(
+                                    size: Size(18, 14),
+                                    painter: _RouteArrowPainter(),
+                                  ),
+                                ),
+                                TextSpan(text: '  ${l10n.t(trail.endName)}'),
+                              ],
+                            ),
+                            semanticsLabel:
+                                '${l10n.t(trail.startName)} ↔ ${l10n.t(trail.endName)}',
                             key: ValueKey('trail-card-route-${trail.id}'),
                             style: const TextStyle(
                               color: Colors.white,
@@ -430,6 +417,7 @@ class _TrailCard extends StatelessWidget {
                               decimals: 0,
                             ),
                             label: l10n.t('Distance'),
+                            icon: Icons.hiking_rounded,
                           ),
                         ),
                         Expanded(
@@ -441,6 +429,7 @@ class _TrailCard extends StatelessWidget {
                                 ? '—'
                                 : formatter.altitude(elevationUpM!),
                             label: l10n.t('Elevation Up'),
+                            icon: Icons.arrow_upward_rounded,
                           ),
                         ),
                         Expanded(
@@ -452,6 +441,7 @@ class _TrailCard extends StatelessWidget {
                                 ? '—'
                                 : formatter.altitude(elevationDownM!),
                             label: l10n.t('Elevation Down'),
+                            icon: Icons.arrow_downward_rounded,
                           ),
                         ),
                       ],
@@ -459,7 +449,7 @@ class _TrailCard extends StatelessWidget {
                     const SizedBox(height: 12),
                     Align(
                       alignment: Alignment.centerRight,
-                      child: FilledButton.icon(
+                      child: FilledButton(
                         key: ValueKey('explore-trail-button-${trail.id}'),
                         onPressed: isEnabled ? onExplore : null,
                         style: FilledButton.styleFrom(
@@ -471,8 +461,7 @@ class _TrailCard extends StatelessWidget {
                           ),
                           visualDensity: VisualDensity.compact,
                         ),
-                        icon: const Icon(Icons.hiking_rounded, size: 18),
-                        label: Text(l10n.t('Explore trail')),
+                        child: Text(l10n.t('Explore trail')),
                       ),
                     ),
                   ],
@@ -594,35 +583,69 @@ class _TrailDataStatusBadge extends StatelessWidget {
   }
 }
 
-class _TrailStat extends StatelessWidget {
-  const _TrailStat({required this.value, required this.label, super.key});
-
-  final String value;
-  final String label;
+// Draw the route connector directly so Android cannot substitute an emoji.
+class _RouteArrowPainter extends CustomPainter {
+  const _RouteArrowPainter();
 
   @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          value,
-          textAlign: TextAlign.start,
-          style: const TextStyle(
-            fontWeight: FontWeight.w900,
-            fontSize: 15,
-            height: 1.1,
-          ),
-        ),
-        const SizedBox(height: 1),
-        Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          textAlign: TextAlign.start,
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(height: 1.1),
-        ),
-      ],
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.white
+      ..strokeWidth = 1.6
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..style = PaintingStyle.stroke;
+    final middle = size.height / 2;
+    canvas.drawPath(
+      Path()
+        ..moveTo(1, middle)
+        ..lineTo(size.width - 1, middle)
+        ..moveTo(5, middle - 4)
+        ..lineTo(1, middle)
+        ..lineTo(5, middle + 4)
+        ..moveTo(size.width - 5, middle - 4)
+        ..lineTo(size.width - 1, middle)
+        ..lineTo(size.width - 5, middle + 4),
+      paint,
     );
   }
+
+  @override
+  bool shouldRepaint(_RouteArrowPainter oldDelegate) => false;
+}
+
+class _TrailStat extends StatelessWidget {
+  const _TrailStat({
+    required this.value,
+    required this.label,
+    this.icon,
+    super.key,
+  });
+  final String value;
+  final String label;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: '$label: $value',
+    excludeSemantics: true,
+    child: Row(
+      children: [
+        if (icon != null) ...[
+          Icon(icon, size: 17, color: EurotrexPalette.navy),
+          const SizedBox(width: 3),
+        ],
+        Flexible(
+          child: Text(
+            value,
+            style: const TextStyle(
+              fontWeight: FontWeight.w900,
+              fontSize: 15,
+              height: 1.1,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 }

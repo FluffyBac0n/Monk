@@ -43,9 +43,9 @@ The unit tests cover stage destinations in both trail directions, expanded stage
 `map_session_test.dart` checks automatic GPS centering at zoom 15 when entering
 the map, repeated Find Me taps preserving zoom/bearing/pitch, and map-layer
 selections surviving navigation. Passive GPS updates must not move the camera.
-Its `Map mode defaults` case checks that the main map opens in 2D, the button
-switches between 3D and 2D, DEM terrain has real elevation, and the toggle keeps
-the location, zoom and bearing. Reopening the map starts in 2D.
+Its `Map compass` case checks that the map stays flat, has no 3D toggle, and
+keeps the always-visible native compass in the lower-right control stack,
+including after reopening the map.
 
 To restore the normal app afterward, run it from `mobile/` with:
 

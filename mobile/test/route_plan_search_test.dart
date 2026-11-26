@@ -81,12 +81,21 @@ void main() {
                             ordered[from].accumulatedDistanceKm!)
                         .abs();
                 var ascent = 0.0;
+                var descent = 0.0;
                 for (var j = from + 1; j <= to; j++) {
+                  descent += direction.isReversed
+                      ? ordered[j - 1].elevationUpM!
+                      : ordered[j].elevationDownM!;
                   ascent += direction.isReversed
                       ? ordered[j - 1].elevationDownM!
                       : ordered[j].elevationUpM!;
                 }
-                final minutes = (km * 12 + ascent / 10).round();
+                final adjustedKm =
+                    km +
+                    ascent / 100 +
+                    (descent / 1000 / km > 0.15 ? descent / 200 : 0);
+                final minutes =
+                    (adjustedKm / request.walkingSpeedKmh * 12).round() * 5;
                 if (km < request.minimumDailyDistanceKm ||
                     km > request.maximumDailyDistanceKm ||
                     (request.maximumDailyWalkingMinutes != null &&
@@ -174,12 +183,12 @@ void main() {
         finishStageId: 'start',
         minimumDailyDistanceKm: 1,
         maximumDailyDistanceKm: 15,
-        maximumDailyWalkingMinutes: 150,
+        maximumDailyWalkingMinutes: 165,
       ),
     );
     expect(result, isNotNull);
     expect(result!.days.single.ascentM, 100);
     expect(result.days.single.descentM, 1200);
-    expect(result.days.single.estimatedWalkingMinutes, 130);
+    expect(result.days.single.estimatedWalkingMinutes, 165);
   });
 }

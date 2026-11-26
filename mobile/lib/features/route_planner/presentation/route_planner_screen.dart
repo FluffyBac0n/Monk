@@ -1,3 +1,4 @@
+import '../../stages/domain/walking_time_estimator.dart';
 import '../../../core/database/database_provider.dart';
 import '../../trails/presentation/selected_trail.dart';
 import 'dart:async';
@@ -158,7 +159,7 @@ class _RoutePlannerScreenState extends ConsumerState<RoutePlannerScreen> {
         ? paceValue
         : paceValue / 0.621371;
     final dailyTargetKm = paceUnit == RoutePaceUnit.hours
-        ? paceValue * 5
+        ? paceValue * ref.read(appSettingsProvider).dailySpeedKmh
         : enteredDistanceKm;
     final sectionDistance =
         ((finish.accumulatedDistanceKm ?? 0) -
@@ -172,6 +173,7 @@ class _RoutePlannerScreenState extends ConsumerState<RoutePlannerScreen> {
     final usesAccommodation =
         overnightPreference != RouteOvernightPreference.camping;
     return RoutePlanRequest(
+      walkingSpeedKmh: ref.read(appSettingsProvider).dailySpeedKmh,
       startStageId: start.id,
       finishStageId: finish.id,
       minimumDailyDistanceKm: 1,
@@ -353,8 +355,12 @@ class _RoutePlannerScreenState extends ConsumerState<RoutePlannerScreen> {
     final lower = math.min(startIndex, finishIndex);
     final upper = math.max(startIndex, finishIndex);
     var ascent = 0.0;
+    var descent = 0.0;
     if (lower >= 0) {
       for (final stage in stages.sublist(lower + 1, upper + 1)) {
+        descent += startIndex > finishIndex
+            ? stage.elevationUpM ?? 0
+            : stage.elevationDownM ?? 0;
         ascent += startIndex > finishIndex
             ? stage.elevationDownM ?? 0
             : stage.elevationUpM ?? 0;
@@ -364,9 +370,14 @@ class _RoutePlannerScreenState extends ConsumerState<RoutePlannerScreen> {
         ((finish.accumulatedDistanceKm ?? 0) -
                 (start.accumulatedDistanceKm ?? 0))
             .abs();
-    final minutes = (distance * 12 + ascent / 10).round();
+    final minutes = estimateMunterWalkingTime(
+      distanceKm: distance,
+      ascentM: ascent,
+      descentM: descent,
+      speedKmh: ref.read(appSettingsProvider).dailySpeedKmh,
+    ).inMinutes;
     final targetDistance = paceUnit == RoutePaceUnit.hours
-        ? paceValue * 5
+        ? paceValue * ref.read(appSettingsProvider).dailySpeedKmh
         : system == MeasurementSystem.metric
         ? paceValue
         : paceValue / 0.621371;
@@ -670,6 +681,7 @@ class _RoutePlannerScreenState extends ConsumerState<RoutePlannerScreen> {
       return;
     }
     final request = RoutePlanRequest(
+      walkingSpeedKmh: ref.read(appSettingsProvider).dailySpeedKmh,
       startStageId: route.startStageId,
       finishStageId: route.finishStageId,
       minimumDailyDistanceKm: route.minimumDailyDistanceKm,

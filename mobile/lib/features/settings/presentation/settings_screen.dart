@@ -53,6 +53,7 @@ class SettingsScreen extends ConsumerWidget {
           children: [
             if (ref.watch(commerceConfigProvider).enabled) ...[
               Material(
+                key: const ValueKey('account-purchases-settings'),
                 color: Colors.white,
                 clipBehavior: Clip.antiAlias,
                 shape: RoundedRectangleBorder(
@@ -88,6 +89,48 @@ class SettingsScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 14),
             ],
+            _SettingsHeading(l10n.t('Walking preferences')),
+            _SettingsCard(
+              key: const ValueKey('daily-speed-settings'),
+              icon: Icons.speed_rounded,
+              title: l10n.t('Daily Speed'),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    '${settings.dailySpeedKmh.toStringAsFixed(1)} km/h',
+                    key: const ValueKey('daily-speed-value'),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      color: EurotrexPalette.navy,
+                    ),
+                  ),
+                  Slider(
+                    key: const ValueKey('daily-speed-slider'),
+                    value: settings.dailySpeedKmh,
+                    min: AppSettings.minimumDailySpeedKmh,
+                    max: AppSettings.maximumDailySpeedKmh,
+                    divisions: 14,
+                    label: '${settings.dailySpeedKmh.toStringAsFixed(1)} km/h',
+                    semanticFormatterCallback: (value) =>
+                        '${value.toStringAsFixed(1)} km/h',
+                    onChanged: ref
+                        .read(appSettingsProvider.notifier)
+                        .setDailySpeed,
+                  ),
+                  Text(
+                    l10n.t('Used for estimated walking times.'),
+                    textAlign: TextAlign.center,
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodySmall?.copyWith(color: Colors.black54),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
             _SettingsCard(
               key: const ValueKey('trail-direction-settings'),
               icon: Icons.route_outlined,
@@ -160,8 +203,10 @@ class SettingsScreen extends ConsumerWidget {
                 ),
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 22),
+            _SettingsHeading(l10n.t('App preferences')),
             _SettingsCard(
+              key: const ValueKey('language-settings-card'),
               icon: Icons.translate_rounded,
               title: l10n.t('Language'),
               child: _LanguageSelector(
@@ -204,8 +249,10 @@ class SettingsScreen extends ConsumerWidget {
                 context,
               ).textTheme.bodySmall?.copyWith(color: Colors.black54),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 22),
             const _OfflineAccessSetting(),
+            const SizedBox(height: 22),
+
             if (kDebugMode) ...[
               const SizedBox(height: 14),
               _SettingsCard(
@@ -493,7 +540,8 @@ class _OfflineAccessSetting extends ConsumerWidget {
 
     return _SettingsCard(
       icon: Icons.offline_pin_rounded,
-      title: l10n.t('Offline access'),
+      key: const ValueKey('downloads-storage-settings'),
+      title: l10n.t('Downloads & storage'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -617,7 +665,7 @@ class _TrailDataStatus extends StatelessWidget {
   }
 }
 
-class _OfflineMapStatus extends StatelessWidget {
+class _OfflineMapStatus extends ConsumerWidget {
   const _OfflineMapStatus({
     required this.asyncState,
     required this.canDownload,
@@ -633,7 +681,17 @@ class _OfflineMapStatus extends StatelessWidget {
   final VoidCallback onDelete;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final commerce = ref.watch(commerceProvider);
+    final trailId = ref.watch(selectedTrailIdProvider);
+    return ListenableBuilder(
+      listenable: commerce,
+      builder: (context, _) =>
+          _buildStatus(context, purchased: commerce.owns(trailId)),
+    );
+  }
+
+  Widget _buildStatus(BuildContext context, {required bool purchased}) {
     final l10n = context.l10n;
     if (asyncState.isLoading) {
       return _OfflineStatusPanel(
@@ -686,7 +744,11 @@ class _OfflineMapStatus extends StatelessWidget {
         ? l10n.t('Offline map downloaded')
         : downloading
         ? l10n.t('Downloading offline map')
-        : l10n.t('Offline map not downloaded');
+        : l10n.t(
+            purchased
+                ? 'Purchased · Not downloaded'
+                : 'Offline map not downloaded',
+          );
 
     return _OfflineStatusPanel(
       key: const ValueKey('settings-offline-map-card'),
@@ -698,7 +760,7 @@ class _OfflineMapStatus extends StatelessWidget {
       trailing: ready
           ? _CompactDeleteButton(
               key: const Key('settings-delete-offline-maps'),
-              tooltip: l10n.t('Remove offline map'),
+              tooltip: l10n.t('Remove download'),
               onPressed: onDelete,
             )
           : null,
@@ -749,6 +811,8 @@ class _OfflineMapStatus extends StatelessWidget {
                       ? 'Check again'
                       : failed
                       ? 'Try again'
+                      : purchased
+                      ? 'Download again'
                       : 'Download offline map',
                 ),
               ),
@@ -888,18 +952,24 @@ class _OfflineFact extends StatelessWidget {
       padding: const EdgeInsets.only(top: 8),
       child: Row(
         children: [
-          Text(
-            label,
-            style: Theme.of(
-              context,
-            ).textTheme.bodySmall?.copyWith(color: Colors.black54),
+          Expanded(
+            child: Text(
+              label,
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: Colors.black54),
+            ),
           ),
-          const Spacer(),
-          Text(
-            value,
-            style: Theme.of(
-              context,
-            ).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w800),
+          const SizedBox(width: 12),
+          Flexible(
+            flex: 2,
+            child: Text(
+              value,
+              textAlign: TextAlign.right,
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w800),
+            ),
           ),
         ],
       ),
@@ -993,10 +1063,12 @@ Future<void> _confirmDeleteOfflineMap(
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (dialogContext) => AlertDialog(
-      title: Text(l10n.t('Remove offline map?')),
+      title: Text(l10n.t('Remove download?')),
       content: Text(
         l10n.t(
-          'The route, stages and elevation will remain offline. Only the offline map will be removed.',
+          ref.read(commerceProvider).owns(ref.read(selectedTrailIdProvider))
+              ? purchasedMapRemovalMessage
+              : 'The route, stages and elevation will remain offline. Only the offline map will be removed.',
         ),
       ),
       actions: [
@@ -1011,7 +1083,7 @@ Future<void> _confirmDeleteOfflineMap(
             foregroundColor: Colors.white,
           ),
           onPressed: () => Navigator.of(dialogContext).pop(true),
-          child: Text(l10n.t('Remove')),
+          child: Text(l10n.t('Remove download')),
         ),
       ],
     ),
@@ -1073,4 +1145,25 @@ class _SettingsCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class _SettingsHeading extends StatelessWidget {
+  const _SettingsHeading(this.title);
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(left: 4, bottom: 12),
+    child: Semantics(
+      header: true,
+      child: Text(
+        title,
+        style: const TextStyle(
+          color: EurotrexPalette.navy,
+          fontSize: 15,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+    ),
+  );
 }

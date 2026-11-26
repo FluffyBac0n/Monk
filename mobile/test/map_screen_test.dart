@@ -147,13 +147,6 @@ void main() {
     );
   });
 
-  test('trail tap tolerance becomes more precise when zoomed in', () {
-    expect(mapTrailTapToleranceM(7), 2200);
-    expect(mapTrailTapToleranceM(9), 900);
-    expect(mapTrailTapToleranceM(11), 350);
-    expect(mapTrailTapToleranceM(13), 180);
-  });
-
   test('route chevrons reverse their bearing with the trail direction', () {
     const middle = RoutePoint(
       pointIndex: 1,
@@ -367,21 +360,25 @@ void main() {
     ];
 
     await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: Stack(
-            children: [
-              const ColoredBox(color: Colors.green),
-              MapStageInfoSheet(
-                stage: stages[1],
-                stageIndex: 1,
-                stages: stages,
-                direction: TrailDirection.pafosToLarnaka,
-                formatter: const MeasurementFormatter(MeasurementSystem.metric),
-                onOpenDetails: () => openCount++,
-                onClose: () => closeCount++,
-              ),
-            ],
+      ProviderScope(
+        child: MaterialApp(
+          home: Scaffold(
+            body: Stack(
+              children: [
+                const ColoredBox(color: Colors.green),
+                MapStageInfoSheet(
+                  stage: stages[1],
+                  stageIndex: 1,
+                  stages: stages,
+                  direction: TrailDirection.pafosToLarnaka,
+                  formatter: const MeasurementFormatter(
+                    MeasurementSystem.metric,
+                  ),
+                  onOpenDetails: () => openCount++,
+                  onClose: () => closeCount++,
+                ),
+              ],
+            ),
           ),
         ),
       ),

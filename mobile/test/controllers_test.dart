@@ -173,23 +173,28 @@ void main() {
   });
 
   group('AppSettingsController', () {
-    test('restores language and measurement preferences', () async {
-      final database = _SettingsDatabase({
-        'language': 'fr',
-        'measurementSystem': 'imperial',
-      });
-      final container = ProviderContainer(
-        overrides: [appDatabaseProvider.overrideWithValue(database)],
-      );
-      addTearDown(container.dispose);
+    test(
+      'restores language, measurement and daily speed preferences',
+      () async {
+        final database = _SettingsDatabase({
+          'dailySpeedKmh': '5.5',
+          'language': 'fr',
+          'measurementSystem': 'imperial',
+        });
+        final container = ProviderContainer(
+          overrides: [appDatabaseProvider.overrideWithValue(database)],
+        );
+        addTearDown(container.dispose);
 
-      expect(container.read(appSettingsProvider), const AppSettings());
-      await _flushAsyncWork();
+        expect(container.read(appSettingsProvider), const AppSettings());
+        await _flushAsyncWork();
 
-      final restored = container.read(appSettingsProvider);
-      expect(restored.language, AppLanguage.french);
-      expect(restored.measurementSystem, MeasurementSystem.imperial);
-    });
+        final restored = container.read(appSettingsProvider);
+        expect(restored.dailySpeedKmh, 5.5);
+        expect(restored.language, AppLanguage.french);
+        expect(restored.measurementSystem, MeasurementSystem.imperial);
+      },
+    );
 
     test(
       'persists changes and keeps them in memory if persistence fails',
@@ -203,11 +208,13 @@ void main() {
         await _flushAsyncWork();
 
         final controller = container.read(appSettingsProvider.notifier);
+        controller.setDailySpeed(3.5);
         controller.setLanguage(AppLanguage.italian);
         controller.setMeasurementSystem(MeasurementSystem.imperial);
         await _flushAsyncWork();
 
         expect(database.writes, {
+          'dailySpeedKmh': '3.5',
           'language': 'it',
           'measurementSystem': 'imperial',
         });
@@ -218,6 +225,29 @@ void main() {
           container.read(appSettingsProvider).language,
           AppLanguage.german,
         );
+      },
+    );
+
+    test(
+      'invalid saved speed falls back to 4 and invalid edits are rejected',
+      () async {
+        for (final speed in ['NaN', 'Infinity', '0', '9', '-1', 'oops']) {
+          final container = ProviderContainer(
+            overrides: [
+              appDatabaseProvider.overrideWithValue(
+                _SettingsDatabase({'dailySpeedKmh': speed}),
+              ),
+            ],
+          );
+          container.read(appSettingsProvider);
+          await _flushAsyncWork();
+          expect(container.read(appSettingsProvider).dailySpeedKmh, 4);
+          expect(
+            () => container.read(appSettingsProvider.notifier).setDailySpeed(0),
+            throwsArgumentError,
+          );
+          container.dispose();
+        }
       },
     );
 

@@ -1,5 +1,14 @@
 // Purchase and email-link UI. English strings are the localization keys.
 const deCommerceTranslations = <String, String>{
+  "Already purchased?": "Bereits gekauft?",
+  "Restore": "Wiederherstellen",
+  "Account options": "Kontooptionen",
+  "Terms": "Bedingungen",
+
+  "Detailed trail maps": "Detaillierte Wanderkarten",
+  "Navigate offline": "Offline navigieren",
+  "Download again anytime": "Jederzeit erneut herunterladen",
+
   "Use your downloaded map offline": "Heruntergeladene Karte offline nutzen",
   "Download again at no extra charge": "Ohne Mehrkosten erneut herunterladen",
   "One-time purchase": "Einmaliger Kauf",
@@ -76,6 +85,15 @@ const deCommerceTranslations = <String, String>{
       "Konto gelöscht. Store-Käufe werden nicht erstattet.",
 };
 const esCommerceTranslations = <String, String>{
+  "Already purchased?": "¿Ya lo compraste?",
+  "Restore": "Restaurar",
+  "Account options": "Opciones de cuenta",
+  "Terms": "Condiciones",
+
+  "Detailed trail maps": "Mapas detallados de la ruta",
+  "Navigate offline": "Navega sin conexión",
+  "Download again anytime": "Vuelve a descargar cuando quieras",
+
   "Use your downloaded map offline": "Usa tu mapa descargado sin conexión",
   "Download again at no extra charge": "Vuelve a descargar sin coste adicional",
   "One-time purchase": "Compra única",
@@ -152,6 +170,15 @@ const esCommerceTranslations = <String, String>{
       "Cuenta eliminada. No se reembolsan las compras de la tienda.",
 };
 const itCommerceTranslations = <String, String>{
+  "Already purchased?": "Hai già acquistato?",
+  "Restore": "Ripristina",
+  "Account options": "Opzioni account",
+  "Terms": "Condizioni",
+
+  "Detailed trail maps": "Mappe dettagliate del percorso",
+  "Navigate offline": "Naviga offline",
+  "Download again anytime": "Scarica di nuovo quando vuoi",
+
   "Use your downloaded map offline": "Usa la mappa scaricata offline",
   "Download again at no extra charge":
       "Scarica di nuovo senza costi aggiuntivi",
@@ -230,6 +257,15 @@ const itCommerceTranslations = <String, String>{
       "Account eliminato. Gli acquisti dello store non vengono rimborsati.",
 };
 const frCommerceTranslations = <String, String>{
+  "Already purchased?": "Déjà acheté ?",
+  "Restore": "Restaurer",
+  "Account options": "Options du compte",
+  "Terms": "Conditions",
+
+  "Detailed trail maps": "Cartes détaillées du sentier",
+  "Navigate offline": "Naviguez hors ligne",
+  "Download again anytime": "Téléchargez à nouveau à tout moment",
+
   "Use your downloaded map offline":
       "Utilisez votre carte téléchargée hors ligne",
   "Download again at no extra charge":

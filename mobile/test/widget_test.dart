@@ -644,6 +644,13 @@ void main() {
         of: exploreButton,
         matching: find.byIcon(Icons.hiking_rounded),
       ),
+      findsNothing,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('trail-card-distance-stat-cyprus-e4')),
+        matching: find.byIcon(Icons.hiking_rounded),
+      ),
       findsOneWidget,
     );
     expect(
@@ -668,7 +675,11 @@ void main() {
       trailSurfaceShape.side.color,
       EurotrexPalette.navy.withValues(alpha: 0.28),
     );
-    final trailKind = find.byKey(const ValueKey('trail-card-kind-cyprus-e4'));
+    expect(
+      find.byKey(const ValueKey('trail-card-kind-cyprus-e4')),
+      findsNothing,
+    );
+    expect(tester.widget<Image>(landingWordmark).color, Colors.white);
     final trailDataStatus = find.byKey(
       const ValueKey('trail-data-status-badge-cyprus-e4'),
     );
@@ -706,10 +717,6 @@ void main() {
       Color(0x52000000),
     ]);
     expect(
-      tester.widget<Container>(trailKind).padding,
-      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-    );
-    expect(
       find.descendant(of: trailHeader, matching: trailDataStatus),
       findsOneWidget,
     );
@@ -717,8 +724,15 @@ void main() {
       find.byKey(const ValueKey('trail-card-route-cyprus-e4')),
       findsOneWidget,
     );
-    expect(find.text('Paphos  →  Larnaca'), findsOneWidget);
     final routeText = find.byKey(const ValueKey('trail-card-route-cyprus-e4'));
+    expect(
+      tester.widget<Text>(routeText).semanticsLabel,
+      'Paphos ↔ Larnaca',
+    );
+    expect(
+      find.descendant(of: routeText, matching: find.byType(CustomPaint)),
+      findsOneWidget,
+    );
     expect(
       find.descendant(of: trailHeader, matching: routeText),
       findsOneWidget,
@@ -744,15 +758,15 @@ void main() {
     );
     expect(
       find.descendant(of: cyprusCard, matching: find.text('Elevation Up')),
-      findsOneWidget,
+      findsNothing,
     );
     expect(
       find.descendant(of: cyprusCard, matching: find.text('Distance')),
-      findsOneWidget,
+      findsNothing,
     );
     expect(
       find.descendant(of: cyprusCard, matching: find.text('Elevation Down')),
-      findsOneWidget,
+      findsNothing,
     );
     expect(
       find.descendant(of: cyprusCard, matching: find.textContaining('↑')),
@@ -783,34 +797,19 @@ void main() {
       tester.getCenter(distanceStat).dy,
       moreOrLessEquals(tester.getCenter(elevationUp).dy, epsilon: 10),
     );
-    final distanceLabel = find.descendant(
-      of: distanceStat,
-      matching: find.text('Distance'),
-    );
-    final elevationUpLabel = find.descendant(
-      of: elevationUp,
-      matching: find.text('Elevation Up'),
-    );
-    final elevationDownLabel = find.descendant(
-      of: elevationDown,
-      matching: find.text('Elevation Down'),
+    expect(
+      find.descendant(
+        of: elevationUp,
+        matching: find.byIcon(Icons.arrow_upward_rounded),
+      ),
+      findsOneWidget,
     );
     expect(
-      tester.getTopLeft(distanceLabel).dx,
-      moreOrLessEquals(tester.getTopLeft(distanceStat).dx, epsilon: 1),
-    );
-    expect(
-      tester.getTopLeft(elevationUpLabel).dx,
-      moreOrLessEquals(tester.getTopLeft(elevationUp).dx, epsilon: 1),
-    );
-    expect(
-      tester.getTopLeft(elevationDownLabel).dx,
-      moreOrLessEquals(tester.getTopLeft(elevationDown).dx, epsilon: 1),
-    );
-    expect(
-      (tester.getCenter(trailKind).dy - tester.getCenter(trailDataStatus).dy)
-          .abs(),
-      lessThan(1),
+      find.descendant(
+        of: elevationDown,
+        matching: find.byIcon(Icons.arrow_downward_rounded),
+      ),
+      findsOneWidget,
     );
     expect(find.text('TRAIL DATA NOT DOWNLOADED'), findsOneWidget);
     expect(
@@ -1199,7 +1198,7 @@ void main() {
           .color,
       const Color(0xFFD14B45),
     );
-    expect(find.text('1 h 21 min'), findsOneWidget);
+    expect(find.text('1 h 40 min'), findsOneWidget);
     final walkingTimeCard = find.byKey(const Key('stage-detail-walking-time'));
     final positionCard = find.byKey(const Key('stage-detail-position'));
     final positionCardMaterial = tester.widget<Material>(
@@ -1242,18 +1241,17 @@ void main() {
     await tester.tap(walkingTimeCard);
     await tester.pumpAndSettle();
     expect(
-      find.byKey(const ValueKey('naismith-estimate-dialog')),
+      find.byKey(const ValueKey('walking-estimate-dialog')),
       findsOneWidget,
     );
     expect(
-      find.text(
-        '• 1 hour for every 5 km of distance\n'
-        '• 1 extra hour for every 600 m of ascent',
+      find.textContaining(
+        'Based on the distance, uphill climbs, steep descents',
       ),
       findsOneWidget,
     );
     expect(
-      find.textContaining('Actual walking time may vary.'),
+      find.textContaining('Times are rounded to 5 minutes and exclude breaks.'),
       findsOneWidget,
     );
     await tester.tap(find.widgetWithText(TextButton, 'Close'));
@@ -1516,7 +1514,7 @@ void main() {
     expect(find.text('Excursions'), findsOneWidget);
     expect(find.text('Pafos side route'), findsOneWidget);
     expect(find.text('Out and back'), findsOneWidget);
-    expect(find.text('29 min'), findsOneWidget);
+    expect(find.text('40 min'), findsOneWidget);
     expect(find.text('Services'), findsNothing);
     expect(find.text('No services recorded for this stage.'), findsNothing);
 
@@ -1854,7 +1852,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('1 h 17 min'), findsOneWidget);
+    expect(find.text('1 h 35 min'), findsOneWidget);
   });
 
   testWidgets('zero-length trail endpoint is presented as the finish', (
@@ -2810,11 +2808,23 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('stage-bottom-planner')));
     await tester.pumpAndSettle();
-    expect(find.byType(RoutePlannerScreen), findsOneWidget);
-    expect(bottomNavigation, findsNothing);
+    expect(find.byType(RoutePlannerScreen), findsNothing);
+    expect(find.byKey(const ValueKey('planner-coming-soon')), findsNothing);
+    expect(
+      find.byKey(const ValueKey('planner-coming-soon-ribbon')),
+      findsOneWidget,
+    );
+    expect(
+      tester
+          .widget<InkWell>(
+            find.descendant(of: planner, matching: find.byType(InkWell)),
+          )
+          .onTap,
+      isNull,
+    );
+    expect(find.text('Coming soon'), findsOneWidget);
+    expect(bottomNavigation, findsOneWidget);
 
-    await tester.pageBack();
-    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('stage-bottom-map')));
     await tester.pumpAndSettle();
     expect(find.byType(MapScreen), findsOneWidget);
@@ -3199,6 +3209,84 @@ void main() {
     },
   );
 
+  testWidgets('daily speed slider updates stage estimates reactively', (
+    tester,
+  ) async {
+    final container = ProviderContainer(
+      overrides: [
+        appDatabaseProvider.overrideWithValue(_FakeAppDatabase()),
+        stagesProvider.overrideWith(_FakeStagesController.new),
+        offlineMapProvider.overrideWith(_FakeOfflineMapController.new),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: SettingsScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final slider = find.byKey(const ValueKey('daily-speed-slider'));
+    await tester.scrollUntilVisible(
+      slider,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('4.0 km/h'), findsOneWidget);
+    await tester.tapAt(tester.getTopRight(slider) + const Offset(-25, 20));
+    await tester.pumpAndSettle();
+    expect(container.read(appSettingsProvider).dailySpeedKmh, 8);
+    expect(find.text('8.0 km/h'), findsOneWidget);
+    const stages = [
+      TrailStage(
+        id: 'start',
+        sequence: 2,
+        name: 'Start',
+        accumulatedDistanceKm: 0,
+        services: {},
+      ),
+      TrailStage(
+        id: 'middle',
+        sequence: 1,
+        name: 'End',
+        accumulatedDistanceKm: 10,
+        segmentLengthKm: 10,
+        elevationUpM: 600,
+        elevationDownM: 0,
+        services: {},
+      ),
+      TrailStage(
+        id: 'finish',
+        sequence: 0,
+        name: 'Finish',
+        accumulatedDistanceKm: 20,
+        services: {},
+      ),
+    ];
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
+          home: StageDetailScreen(stages: stages, initialIndex: 1),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final estimate = find.byKey(const Key('stage-detail-walking-time'));
+    expect(
+      find.descendant(of: estimate, matching: find.text('2 h')),
+      findsOneWidget,
+    );
+    container.read(appSettingsProvider.notifier).setDailySpeed(4);
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(of: estimate, matching: find.text('4 h')),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('trail direction control fits a small screen with larger text', (
     tester,
   ) async {
@@ -3226,6 +3314,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     final reverse = find.byKey(const ValueKey('reverse-trail-direction'));
+    await tester.ensureVisible(reverse);
+    await tester.pumpAndSettle();
     final rect = tester.getRect(reverse);
     expect(rect.right, lessThanOrEqualTo(320));
     expect(rect.width, greaterThanOrEqualTo(48));
@@ -3902,7 +3992,7 @@ void main() {
     );
     expect(
       tester.widget<IconButton>(mapDeleteButton).tooltip,
-      'Remove offline map',
+      'Remove download',
     );
     expect(
       find.descendant(
@@ -3958,7 +4048,12 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
-    expect(find.text('App preferences'), findsNothing);
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('language-settings-card')),
+      180,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     expect(find.text('Language'), findsOneWidget);
     expect(find.text('Metric'), findsOneWidget);
     final measurementCard = find.byKey(
@@ -4004,13 +4099,15 @@ void main() {
     expect(deleteOfflineMap, findsOneWidget);
     await tester.tap(deleteOfflineMap);
     await tester.pumpAndSettle();
-    expect(find.text('Remove offline map?'), findsOneWidget);
+    expect(find.text('Remove download?'), findsOneWidget);
     await tester.tap(find.byKey(const Key('confirm-delete-offline-maps')));
     await tester.pumpAndSettle();
     expect(find.text('Offline map not downloaded'), findsOneWidget);
 
     final imperial = find.text('Imperial');
     await tester.drag(find.byType(ListView).last, const Offset(0, 500));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(imperial);
     await tester.pumpAndSettle();
     await tester.tap(imperial);
     await tester.pumpAndSettle();
@@ -4025,6 +4122,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('language-setting')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('language-setting')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Deutsch').last);
@@ -4033,6 +4132,8 @@ void main() {
     expect(find.text('Sprache'), findsOneWidget);
     expect(find.text('Maßeinheiten'), findsOneWidget);
 
+    await tester.ensureVisible(find.byKey(const Key('language-setting')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('language-setting')));
     await tester.pumpAndSettle();
     expect(find.text('Italiano'), findsOneWidget);
@@ -4043,6 +4144,8 @@ void main() {
     expect(find.text('Lingua'), findsOneWidget);
     expect(find.text('Unità di misura'), findsOneWidget);
 
+    await tester.ensureVisible(find.byKey(const Key('language-setting')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('language-setting')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Français'));

@@ -23,16 +23,24 @@ class AppSettings {
   const AppSettings({
     this.language = AppLanguage.english,
     this.measurementSystem = MeasurementSystem.metric,
+    this.dailySpeedKmh = defaultDailySpeedKmh,
   });
 
+  static const defaultDailySpeedKmh = 4.0;
+  static const minimumDailySpeedKmh = 1.0;
+  static const maximumDailySpeedKmh = 8.0;
+
+  final double dailySpeedKmh;
   final AppLanguage language;
   final MeasurementSystem measurementSystem;
 
   AppSettings copyWith({
     AppLanguage? language,
     MeasurementSystem? measurementSystem,
+    double? dailySpeedKmh,
   }) => AppSettings(
     language: language ?? this.language,
+    dailySpeedKmh: dailySpeedKmh ?? this.dailySpeedKmh,
     measurementSystem: measurementSystem ?? this.measurementSystem,
   );
 }

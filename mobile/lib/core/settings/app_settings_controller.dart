@@ -21,7 +21,15 @@ class AppSettingsController extends Notifier<AppSettings> {
     try {
       final stored = await ref.read(appDatabaseProvider).readSettings();
       final unit = stored['measurementSystem'];
+      final speed = double.tryParse(stored['dailySpeedKmh'] ?? '');
       state = AppSettings(
+        dailySpeedKmh:
+            speed != null &&
+                speed.isFinite &&
+                speed >= AppSettings.minimumDailySpeedKmh &&
+                speed <= AppSettings.maximumDailySpeedKmh
+            ? speed
+            : AppSettings.defaultDailySpeedKmh,
         language: AppLanguage.fromCode(stored['language']),
         measurementSystem: unit == MeasurementSystem.imperial.name
             ? MeasurementSystem.imperial
@@ -40,6 +48,16 @@ class AppSettingsController extends Notifier<AppSettings> {
   void setMeasurementSystem(MeasurementSystem measurementSystem) {
     state = state.copyWith(measurementSystem: measurementSystem);
     unawaited(_writeSetting('measurementSystem', measurementSystem.name));
+  }
+
+  void setDailySpeed(double speedKmh) {
+    if (!speedKmh.isFinite ||
+        speedKmh < AppSettings.minimumDailySpeedKmh ||
+        speedKmh > AppSettings.maximumDailySpeedKmh) {
+      throw ArgumentError.value(speedKmh, 'speedKmh');
+    }
+    state = state.copyWith(dailySpeedKmh: speedKmh);
+    unawaited(_writeSetting('dailySpeedKmh', speedKmh.toString()));
   }
 
   Future<void> _writeSetting(String key, String value) async {

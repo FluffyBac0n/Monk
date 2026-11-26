@@ -33,7 +33,6 @@ import '../../excursions/presentation/excursion_controller.dart';
 import '../../map/presentation/map_flag_marker.dart';
 import '../../map/presentation/map_screen.dart';
 import '../../route_planner/domain/route_plan.dart';
-import '../../route_planner/presentation/route_planner_screen.dart';
 import '../../route_planner/domain/saved_route.dart';
 import '../../route_planner/presentation/saved_routes_controller.dart';
 import '../../trail/domain/trail_preferences.dart';
@@ -908,9 +907,6 @@ class _StagesScreenState extends ConsumerState<StagesScreen> {
         hasGpsSelection: _gpsSelectedStageId != null,
         isLocating: _isLocatingStage,
         onFilter: _openServiceFilters,
-        onPlanner: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const RoutePlannerScreen()),
-        ),
         onGps: _toggleGpsStage,
         onMap: () => Navigator.of(
           context,
@@ -1221,7 +1217,6 @@ class _StageBottomNavigationBar extends StatelessWidget {
     required this.hasGpsSelection,
     required this.isLocating,
     required this.onFilter,
-    required this.onPlanner,
     required this.onGps,
     required this.onMap,
     required this.onElevation,
@@ -1231,7 +1226,6 @@ class _StageBottomNavigationBar extends StatelessWidget {
   final bool hasGpsSelection;
   final bool isLocating;
   final VoidCallback onFilter;
-  final VoidCallback onPlanner;
   final VoidCallback onGps;
   final VoidCallback onMap;
   final VoidCallback onElevation;
@@ -1249,9 +1243,10 @@ class _StageBottomNavigationBar extends StatelessWidget {
           _StageBottomAction(
             key: const ValueKey('stage-bottom-planner'),
             icon: Icons.route_rounded,
-            label: l10n.t('Route planner'),
+            label: '${l10n.t('Route planner')} · ${l10n.t('Coming soon')}',
             visibleLabel: l10n.t('Planner'),
-            onTap: onPlanner,
+            comingSoon: true,
+            onTap: null,
           ),
           _StageBottomAction(
             key: const ValueKey('stage-bottom-filter'),
@@ -1306,6 +1301,7 @@ class _StageBottomAction extends StatelessWidget {
     this.isToggle = false,
     this.isPrimary = false,
     this.badgeCount = 0,
+    this.comingSoon = false,
     super.key,
   });
 
@@ -1317,17 +1313,56 @@ class _StageBottomAction extends StatelessWidget {
   final bool isToggle;
   final bool isPrimary;
   final int badgeCount;
+  final bool comingSoon;
 
   @override
   Widget build(BuildContext context) {
-    final foreground = onTap == null ? Colors.white30 : Colors.white;
+    final foreground = onTap == null ? const Color(0xFF9EA9B4) : Colors.white;
     void handleTap() {
       unawaited(HapticFeedback.selectionClick());
       onTap?.call();
     }
 
     Widget buildIcon(double size) {
-      return Icon(icon, color: foreground, size: size);
+      final symbol = Icon(icon, color: foreground, size: size);
+      if (!comingSoon) return symbol;
+      return Stack(
+        clipBehavior: Clip.none,
+        children: [
+          symbol,
+          Positioned(
+            left: -22,
+            right: -22,
+            top: 5,
+            child: IgnorePointer(
+              child: Transform.rotate(
+                angle: -math.pi / 10,
+                child: Container(
+                  key: const ValueKey('planner-coming-soon-ribbon'),
+                  height: 14,
+                  padding: const EdgeInsets.symmetric(horizontal: 3),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFD8DDE2),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      context.l10n.t('Coming soon'),
+                      style: const TextStyle(
+                        fontSize: 8,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF47515C),
+                        height: 1,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
     }
 
     return Expanded(
@@ -1802,9 +1837,11 @@ class _DetourRouteChoicePanel extends StatelessWidget {
     const connectorHeight = 34.0;
     const bottomInset = 12.0;
     const mainCardHeight = 140.0;
-    final contentHeight =
-        mainStages.length * mainCardHeight +
-        math.max(0, mainStages.length - 1) * cardGap;
+    final contentHeight = math.max(
+      160.0,
+      mainStages.length * mainCardHeight +
+          math.max(0, mainStages.length - 1) * cardGap,
+    );
     final panelHeight = connectorHeight + contentHeight + bottomInset;
 
     return SizedBox(
@@ -1959,7 +1996,7 @@ class _DetourRouteChoicePanel extends StatelessWidget {
   }
 }
 
-class _DetourChoiceCard extends StatelessWidget {
+class _DetourChoiceCard extends ConsumerWidget {
   const _DetourChoiceCard({
     required this.detour,
     required this.formatter,
@@ -1973,7 +2010,7 @@ class _DetourChoiceCard extends StatelessWidget {
   final String linkedStageId;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     return Semantics(
       button: true,
@@ -2053,7 +2090,18 @@ class _DetourChoiceCard extends StatelessWidget {
                     _CompactRouteMetric(
                       icon: Icons.schedule_rounded,
                       label: _formatWalkingTime(
-                        Duration(minutes: detour.estimatedWalkingTimeMinutes),
+                        estimateMunterWalkingTime(
+                          distanceKm: detour.routeDistanceKm,
+                          ascentM: ref.watch(trailDirectionProvider).isReversed
+                              ? detour.elevationDownM
+                              : detour.elevationUpM,
+                          descentM: ref.watch(trailDirectionProvider).isReversed
+                              ? detour.elevationUpM
+                              : detour.elevationDownM,
+                          speedKmh: ref
+                              .watch(appSettingsProvider)
+                              .dailySpeedKmh,
+                        ),
                         l10n,
                       ),
                       color: _detourPurple,
@@ -2176,8 +2224,8 @@ class _DetourMainStageCard extends StatelessWidget {
                       for (final service in activeServices)
                         Tooltip(
                           message: _serviceLabel(service.key, context.l10n),
-                          child: Icon(
-                            _serviceIcon(service.key),
+                          child: _StageServiceIcon(
+                            service: service.key,
                             size: 16,
                             color: _serviceColor(service.key),
                           ),
@@ -2315,12 +2363,14 @@ class _CompactRouteMetric extends StatelessWidget {
       children: [
         Icon(icon, color: color, size: 12),
         const SizedBox(width: 2),
-        Text(
-          label,
-          style: TextStyle(
-            color: color,
-            fontSize: 9,
-            fontWeight: FontWeight.w800,
+        Flexible(
+          child: Text(
+            label,
+            style: TextStyle(
+              color: color,
+              fontSize: 9,
+              fontWeight: FontWeight.w800,
+            ),
           ),
         ),
       ],
@@ -2798,8 +2848,8 @@ class _StageTimelineRow extends StatelessWidget {
                                                   service.key,
                                                   context.l10n,
                                                 ),
-                                                child: Icon(
-                                                  _serviceIcon(service.key),
+                                                child: _StageServiceIcon(
+                                                  service: service.key,
                                                   size: 16,
                                                   color: _serviceColor(
                                                     service.key,
@@ -3350,9 +3400,13 @@ class DetourDetailScreen extends ConsumerWidget {
     final detourDescent = direction.isReversed
         ? detour.elevationUpM
         : detour.elevationDownM;
-    final walkingTime = estimateNaismithWalkingTime(
+    final walkingTime = estimateMunterWalkingTime(
       distanceKm: detour.routeDistanceKm,
       ascentM: detourAscent,
+      descentM: direction.isReversed
+          ? detour.elevationUpM
+          : detour.elevationDownM,
+      speedKmh: ref.watch(appSettingsProvider).dailySpeedKmh,
     );
     final startDistanceKm = direction.isReversed
         ? detour.endMainTrailDistanceKm
@@ -4009,7 +4063,7 @@ class _StageDetailScreenState extends ConsumerState<StageDetailScreen>
   }
 }
 
-class StageInfoCards extends StatelessWidget {
+class StageInfoCards extends ConsumerWidget {
   const StageInfoCards({
     required this.stage,
     required this.stages,
@@ -4030,7 +4084,7 @@ class StageInfoCards extends StatelessWidget {
   final List<TrailDetour> detours;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final services = _activeStageServices(stage.services);
     final accumulatedDistance = stage.accumulatedDistanceKm;
@@ -4076,9 +4130,11 @@ class StageInfoCards extends StatelessWidget {
         descentM.isFinite &&
         descentM >= 0;
     final walkingTime = hasStageEffort
-        ? estimateNaismithWalkingTime(
+        ? estimateMunterWalkingTime(
             distanceKm: segmentLengthKm,
             ascentM: ascentM,
+            descentM: descentM,
+            speedKmh: ref.watch(appSettingsProvider).dailySpeedKmh,
           )
         : null;
 
@@ -4139,7 +4195,7 @@ class StageInfoCards extends StatelessWidget {
                             ? '—'
                             : _formatWalkingTime(walkingTime, l10n),
                         label: l10n.t('Estimated walking time'),
-                        onTap: () => _showNaismithEstimateDialog(context),
+                        onTap: () => _showWalkingEstimateDialog(context),
                         dense: true,
                       ),
               ),
@@ -4211,8 +4267,8 @@ class StageInfoCards extends StatelessWidget {
               children: [
                 for (final service in services)
                   Chip(
-                    avatar: Icon(
-                      _serviceIcon(service.key),
+                    avatar: _StageServiceIcon(
+                      service: service.key,
                       size: 17,
                       color: _serviceColor(service.key),
                     ),
@@ -4273,32 +4329,20 @@ class StageInfoCards extends StatelessWidget {
   }
 }
 
-Future<void> _showNaismithEstimateDialog(BuildContext context) {
+Future<void> _showWalkingEstimateDialog(BuildContext context) {
   final l10n = context.l10n;
   return showDialog<void>(
     context: context,
     builder: (dialogContext) => AlertDialog(
-      key: const ValueKey('naismith-estimate-dialog'),
+      key: const ValueKey('walking-estimate-dialog'),
       icon: const Icon(Icons.schedule_rounded, color: _bookingBlue),
       title: Text(l10n.t('Estimated walking time')),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(l10n.t("Naismith's Rule estimates walking time by allowing:")),
-          const SizedBox(height: 12),
-          Text(
-            '• ${l10n.t('1 hour for every 5 km of distance')}\n'
-            '• ${l10n.t('1 extra hour for every 600 m of ascent')}',
-            style: const TextStyle(fontWeight: FontWeight.w700, height: 1.5),
+      content: SingleChildScrollView(
+        child: Text(
+          l10n.t(
+            'Based on the distance, uphill climbs, steep descents and your Daily Speed in Settings. Times are rounded to 5 minutes and exclude breaks.',
           ),
-          const SizedBox(height: 12),
-          Text(
-            l10n.t(
-              'Descent, terrain difficulty, breaks, weather, pack weight, and individual fitness are not included. Actual walking time may vary.',
-            ),
-          ),
-        ],
+        ),
       ),
       actions: [
         TextButton(
@@ -4641,7 +4685,7 @@ String _excursionRouteTypeLabel(ExcursionRouteType routeType) =>
       ExcursionRouteType.loop => 'Loop',
     };
 
-class _ExcursionSummaryCard extends StatelessWidget {
+class _ExcursionSummaryCard extends ConsumerWidget {
   const _ExcursionSummaryCard({
     required this.excursion,
     required this.formatter,
@@ -4651,10 +4695,13 @@ class _ExcursionSummaryCard extends StatelessWidget {
   final MeasurementFormatter formatter;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final walkingTime = Duration(
-      minutes: excursion.estimatedWalkingTimeMinutes,
+    final walkingTime = estimateMunterWalkingTime(
+      distanceKm: excursion.totalDistanceKm,
+      ascentM: excursion.elevationUpM,
+      descentM: excursion.elevationDownM,
+      speedKmh: ref.watch(appSettingsProvider).dailySpeedKmh,
     );
     return Container(
       key: ValueKey('stage-excursion-${excursion.id}'),
@@ -4788,7 +4835,7 @@ class _ExcursionMetric extends StatelessWidget {
   }
 }
 
-class _DetourSummaryCard extends StatelessWidget {
+class _DetourSummaryCard extends ConsumerWidget {
   const _DetourSummaryCard({
     required this.detour,
     required this.direction,
@@ -4800,7 +4847,7 @@ class _DetourSummaryCard extends StatelessWidget {
   final MeasurementFormatter formatter;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final detourAscent = direction.isReversed
         ? detour.elevationDownM
@@ -4808,13 +4855,21 @@ class _DetourSummaryCard extends StatelessWidget {
     final replacedAscent = direction.isReversed
         ? detour.replacedElevationDownM
         : detour.replacedElevationUpM;
-    final walkingTime = estimateNaismithWalkingTime(
+    final walkingTime = estimateMunterWalkingTime(
       distanceKm: detour.routeDistanceKm,
       ascentM: detourAscent,
+      descentM: direction.isReversed
+          ? detour.elevationUpM
+          : detour.elevationDownM,
+      speedKmh: ref.watch(appSettingsProvider).dailySpeedKmh,
     );
-    final replacedWalkingTime = estimateNaismithWalkingTime(
+    final replacedWalkingTime = estimateMunterWalkingTime(
       distanceKm: detour.replacedMainTrailDistanceKm,
       ascentM: replacedAscent,
+      descentM: direction.isReversed
+          ? detour.replacedElevationUpM
+          : detour.replacedElevationDownM,
+      speedKmh: ref.watch(appSettingsProvider).dailySpeedKmh,
     );
     final timeDifferenceMinutes =
         walkingTime.inMinutes - replacedWalkingTime.inMinutes;
@@ -6181,8 +6236,8 @@ class _ServiceFilterSheetState extends State<_ServiceFilterSheet> {
                       FilterChip(
                         key: ValueKey('service-filter-$service'),
                         selected: selected.contains(service),
-                        avatar: Icon(
-                          _serviceIcon(service),
+                        avatar: _StageServiceIcon(
+                          service: service,
                           size: 18,
                           color: _serviceColor(service),
                         ),
@@ -6470,6 +6525,26 @@ class _EmptyState extends ConsumerWidget {
   }
 }
 
+class _StageServiceIcon extends StatelessWidget {
+  const _StageServiceIcon({
+    required this.service,
+    required this.size,
+    required this.color,
+  });
+  final String service;
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => service == 'atm'
+      ? Semantics(
+          label: _serviceLabel(service, context.l10n),
+          excludeSemantics: true,
+          child: Icon(Icons.euro_rounded, size: size, color: color),
+        )
+      : Icon(_serviceIcon(service), size: size, color: color);
+}
+
 IconData _serviceIcon(String value) {
   return switch (value) {
     'lodging' => Icons.bed_rounded,
@@ -6481,7 +6556,7 @@ IconData _serviceIcon(String value) {
     'toilets' => Icons.wc_rounded,
     'medical' => Icons.medical_services_rounded,
     'pharmacy' => Icons.local_pharmacy_rounded,
-    'atm' => Icons.account_balance_rounded,
+    'atm' => Icons.euro_rounded,
     'busStop' => Icons.directions_bus_rounded,
     _ => Icons.check_circle_outline_rounded,
   };

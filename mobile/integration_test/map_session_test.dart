@@ -113,142 +113,102 @@ Future<void> _wait(WidgetTester tester, bool Function() ready) async {
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
-  testWidgets(
-    'Map mode defaults to 2D and toggles terrain without moving location',
-    (tester) async {
-      MapboxOptions.setAccessToken(mapboxAccessToken);
-      final container = ProviderContainer(
-        overrides: [
-          elevationProvider.overrideWith(_Elevation.new),
-          stagesProvider.overrideWith(_Stages.new),
-          lodgingsForTrailProvider.overrideWith((ref) async => [_hotel]),
-        ],
-      );
-      addTearDown(container.dispose);
-      final navigator = GlobalKey<NavigatorState>();
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: MaterialApp(
-            navigatorKey: navigator,
-            localizationsDelegates: const [
-              AppLocalizations.delegate,
-              GlobalMaterialLocalizations.delegate,
-              GlobalWidgetsLocalizations.delegate,
-              GlobalCupertinoLocalizations.delegate,
-            ],
-            home: Scaffold(
-              body: Builder(
-                builder: (context) => TextButton(
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const MapScreen(initialStageIndex: 0),
-                    ),
+  testWidgets('Map compass stays in the lower control stack on a flat map', (
+    tester,
+  ) async {
+    MapboxOptions.setAccessToken(mapboxAccessToken);
+    final container = ProviderContainer(
+      overrides: [
+        elevationProvider.overrideWith(_Elevation.new),
+        stagesProvider.overrideWith(_Stages.new),
+        lodgingsForTrailProvider.overrideWith((ref) async => [_hotel]),
+      ],
+    );
+    addTearDown(container.dispose);
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          navigatorKey: navigator,
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const MapScreen(initialStageIndex: 0),
                   ),
-                  child: const Text('Open map'),
                 ),
+                child: const Text('Open map'),
               ),
             ),
           ),
         ),
-      );
-      Future<MapboxMap> open() async {
-        await tester.tap(find.text('Open map'));
-        await _wait(tester, () => find.byType(MapWidget).evaluate().isNotEmpty);
-        final dynamic native = tester.state(find.byType(MapWidget));
-        await _wait(tester, () => native.mapboxMap != null);
-        final map = native.mapboxMap as MapboxMap;
-        for (var i = 0; i < 120; i++) {
-          await tester.pump(const Duration(milliseconds: 250));
-          if (await map.style.isStyleLoaded()) break;
-        }
-        await tester.pump(const Duration(seconds: 3));
-        return map;
-      }
-
-      var map = await open();
-      final toggle = find.byKey(const ValueKey('map-view-mode-control'));
-      expect(
-        find.descendant(of: toggle, matching: find.text('3D')),
-        findsOneWidget,
-      );
-      expect((await map.getCameraState()).pitch, closeTo(0, .1));
-      await map.setCamera(
-        CameraOptions(
-          center: Point(coordinates: Position(32.87, 34.925)),
-          zoom: 14,
-          bearing: 35,
-        ),
-      );
-      await tester.pump(const Duration(seconds: 1));
-      final before = await map.getCameraState();
-      await tester.tap(toggle);
-      await _wait(
-        tester,
-        () => find
-            .descendant(of: toggle, matching: find.text('2D'))
-            .evaluate()
-            .isNotEmpty,
-      );
-      await tester.pump(const Duration(seconds: 2));
-      expect((await map.getCameraState()).pitch, closeTo(55, .1));
-      expect(
-        (await map.style.getStyleTerrainProperty('source')).value,
-        'trail-map-dem',
-      );
-      double? elevation;
-      for (var i = 0; i < 80; i++) {
+      ),
+    );
+    Future<MapboxMap> open() async {
+      await tester.tap(find.text('Open map'));
+      await _wait(tester, () => find.byType(MapWidget).evaluate().isNotEmpty);
+      final dynamic native = tester.state(find.byType(MapWidget));
+      await _wait(tester, () => native.mapboxMap != null);
+      final map = native.mapboxMap as MapboxMap;
+      for (var i = 0; i < 120; i++) {
         await tester.pump(const Duration(milliseconds: 250));
-        elevation = await map.getElevation(
-          Point(coordinates: Position(32.87, 34.925)),
-        );
-        if (elevation != null && elevation > 500) break;
+        if (await map.style.isStyleLoaded()) break;
       }
-      expect(elevation, greaterThan(500));
-      await tester.tap(toggle);
-      await _wait(
-        tester,
-        () => find
-            .descendant(of: toggle, matching: find.text('3D'))
-            .evaluate()
-            .isNotEmpty,
-      );
-      await tester.pump(const Duration(seconds: 2));
-      final flat = await map.getCameraState();
-      expect(flat.pitch, closeTo(0, .1));
-      expect(flat.zoom, closeTo(before.zoom, .01));
-      expect(flat.bearing, closeTo(before.bearing, .01));
-      expect(
-        flat.center.coordinates.lat,
-        closeTo(before.center.coordinates.lat, .00001),
-      );
-      expect(
-        flat.center.coordinates.lng,
-        closeTo(before.center.coordinates.lng, .00001),
-      );
-      expect(
-        (await map.style.getStyleTerrainProperty('exaggeration')).value,
-        0,
-      );
-      await tester.tap(toggle);
-      await _wait(
-        tester,
-        () => find
-            .descendant(of: toggle, matching: find.text('2D'))
-            .evaluate()
-            .isNotEmpty,
-      );
-      navigator.currentState!.pop();
-      await tester.pumpAndSettle();
-      map = await open();
-      expect((await map.getCameraState()).pitch, closeTo(0, .1));
-      expect(
-        find.descendant(of: toggle, matching: find.text('3D')),
-        findsOneWidget,
-      );
-      expect(tester.takeException(), isNull);
-    },
-  );
+      await tester.pump(const Duration(seconds: 3));
+      return map;
+    }
+
+    var map = await open();
+    expect(find.byKey(const ValueKey('map-view-mode-control')), findsNothing);
+    expect(
+      find.byKey(const ValueKey('map-native-compass-slot')),
+      findsOneWidget,
+    );
+    expect((await map.getCameraState()).pitch, closeTo(0, .1));
+    var compass = await map.compass.getSettings();
+    expect(compass.position, OrnamentPosition.BOTTOM_RIGHT);
+    expect(compass.fadeWhenFacingNorth, isFalse);
+    expect(compass.marginRight, 16);
+    final mapRect = tester.getRect(find.byType(MapWidget));
+    final compassSlot = tester.getRect(
+      find.byKey(const ValueKey('map-native-compass-slot')),
+    );
+    expect(
+      compass.marginBottom,
+      closeTo(
+        mapRect.bottom -
+            compassSlot.bottom +
+            4 -
+            (Platform.isIOS
+                ? MediaQuery.viewPaddingOf(
+                    tester.element(find.byType(MapWidget)),
+                  ).bottom
+                : 0),
+        .1,
+      ),
+    );
+    expect(compass.clickable, isTrue);
+    await map.setCamera(CameraOptions(bearing: 35));
+    await tester.pump(const Duration(seconds: 1));
+    expect((await map.getCameraState()).bearing, closeTo(35, .1));
+    // Navigating back into the map keeps the native compass at the controls.
+    navigator.currentState!.pop();
+    await tester.pumpAndSettle();
+    map = await open();
+    compass = await map.compass.getSettings();
+    expect(compass.position, OrnamentPosition.BOTTOM_RIGHT);
+    expect((await map.getCameraState()).pitch, closeTo(0, .1));
+    expect(find.byKey(const ValueKey('map-view-mode-control')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
   testWidgets(
     'Map opens at GPS; Find Me recenters on every tap and preserves layers',
     (tester) async {
@@ -331,6 +291,7 @@ void main() {
         isTrue,
       );
       expect(nativeCompass.fadeWhenFacingNorth, isFalse);
+      expect(nativeCompass.position, OrnamentPosition.BOTTOM_RIGHT);
       expect(find.byKey(const ValueKey('map-compass-control')), findsNothing);
       expect(find.byKey(const ValueKey('map-fit-trail-control')), findsNothing);
       final dynamic locationControl = tester.widget(

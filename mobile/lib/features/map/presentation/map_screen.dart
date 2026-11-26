@@ -1,3 +1,4 @@
+import '../../stages/domain/walking_time_estimator.dart';
 import '../../accommodation/presentation/lodging_preferences.dart';
 import '../../commerce/presentation/commerce_screens.dart';
 import '../../accommodation/presentation/lodging_bookmark_button.dart';
@@ -9,7 +10,6 @@ import 'trail_issue_layer.dart';
 import 'map_stage_pin.dart';
 import '../../reports/presentation/report_screen.dart';
 import 'dart:async';
-import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -36,7 +36,6 @@ import '../../detours/presentation/detour_controller.dart';
 import '../../excursions/domain/trail_excursion.dart';
 import '../../excursions/presentation/excursion_controller.dart';
 import '../../stages/domain/stage.dart';
-import '../../stages/domain/trail_location_matcher.dart';
 import '../../stages/presentation/stages_controller.dart';
 import '../../stages/presentation/stages_screen.dart';
 import '../../trail/domain/trail_direction.dart';
@@ -72,7 +71,6 @@ const _markerEntranceFrame = Duration(milliseconds: 24);
 const _stageDropDistance = 20.0;
 const _lodgingDropDistance = 28.0;
 const _directionMarkerMinimumZoom = 9.75;
-const _routeTapInteractionId = 'eurotrex-route-stage-discovery';
 
 int mapStageVisibilityStride(double zoom) {
   if (zoom >= 11) return 1;
@@ -93,13 +91,6 @@ List<int> mapProgressiveStageIndexes({
       if (stageIndexes[offset] == selectedStageIndex || offset % stride == 0)
         stageIndexes[offset],
   ];
-}
-
-double mapTrailTapToleranceM(double zoom) {
-  if (zoom >= 13) return 180;
-  if (zoom >= 11) return 350;
-  if (zoom >= 9) return 900;
-  return 2200;
 }
 
 Color mapLodgingMarkerOutlineColor({required bool isSelected}) =>
@@ -395,7 +386,7 @@ class _OfflineMapAppBarButton extends StatelessWidget {
         dimension: 21,
         child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
       ),
-      _ => const Icon(Icons.download_for_offline_outlined),
+      _ => const Icon(Icons.file_download_outlined),
     };
     return IconButton(
       key: const ValueKey('offline-map-button'),
@@ -517,8 +508,7 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
   bool _initialCameraApplied = false;
   MapBackground _background = MapBackground.terrain;
   bool _changingBackground = false;
-  bool _threeD = false;
-  bool _changingView = false;
+  double _compassBottom = 94;
   Size? _lastMapSize;
   int _stageSheetGeneration = 0;
   int _stageAnimationGeneration = 0;
@@ -527,8 +517,6 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
   double _currentZoom = 7;
   int _currentStageVisibilityStride = mapStageVisibilityStride(7);
   bool _updatingZoomLayers = false;
-  DateTime? _lastAnnotationTapAt;
-  int _mapTapGeneration = 0;
 
   @override
   void initState() {
@@ -592,7 +580,6 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
     _detourTapListener?.cancel();
     _positionSubscription?.cancel();
     _locationWorker?.dispose();
-    _map?.removeInteraction(_routeTapInteractionId);
     super.dispose();
   }
 
@@ -606,16 +593,16 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
         rotateDecelerationEnabled: false,
       ),
     );
-    // Use the same native compass as the 3D preview, including at north-up.
+    // Keep the native, always-visible compass in the bottom control slot.
     await map.compass.updateSettings(
       CompassSettings(
         enabled: true,
         visibility: true,
         fadeWhenFacingNorth: false,
         clickable: true,
-        position: OrnamentPosition.TOP_RIGHT,
-        marginTop: 12,
-        marginRight: 12,
+        position: OrnamentPosition.BOTTOM_RIGHT,
+        marginBottom: _compassBottom,
+        marginRight: 16,
       ),
     );
     final usesMetricUnits = widget.formatter.system == MeasurementSystem.metric;
@@ -626,10 +613,6 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
             ? DistanceUnits.METRIC
             : DistanceUnits.IMPERIAL,
       ),
-    );
-    map.addInteraction(
-      TapInteraction.onMap(_handleMapTap, stopPropagation: false),
-      interactionID: _routeTapInteractionId,
     );
     await _drawRoute(map);
     _directionsManager = await map.annotations.createPolylineAnnotationManager(
@@ -646,7 +629,7 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
     _initialCameraApplied = true;
     _issueLayer = TrailIssueLayer(map, (issue) {
       if (!mounted) return;
-      _recordAnnotationTap();
+
       showModalBottomSheet<void>(
         context: context,
         showDragHandle: false,
@@ -976,7 +959,7 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
       onTap: (annotation) {
         final routeIndex = _excursionIndexByAnnotation[annotation.id];
         if (routeIndex == null || !mounted) return;
-        _recordAnnotationTap();
+
         _selectExcursion(routeIndex);
       },
     );
@@ -1027,7 +1010,7 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
       onTap: (annotation) {
         final routeIndex = _detourIndexByAnnotation[annotation.id];
         if (routeIndex == null || !mounted) return;
-        _recordAnnotationTap();
+
         _selectDetour(routeIndex);
       },
     );
@@ -1112,7 +1095,7 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
       onTap: (annotation) {
         final stageIndex = _endpointIndexByAnnotation[annotation.id];
         if (stageIndex == null || !mounted) return;
-        _recordAnnotationTap();
+
         _selectStage(stageIndex);
       },
     );
@@ -1229,7 +1212,7 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
         onTap: (annotation) {
           final index = _stageIndexByAnnotation[annotation.id];
           if (index == null || !mounted) return;
-          _recordAnnotationTap();
+
           _selectStage(index);
         },
       );
@@ -1302,7 +1285,7 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
           onTap: (_) {
             final index = _selectedStageIndex;
             if (!mounted || index == null) return;
-            _recordAnnotationTap();
+
             _selectStage(index);
           },
         );
@@ -1474,7 +1457,7 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
       onTap: (annotation) {
         final lodgingIndex = _lodgingIndexByAnnotation[annotation.id];
         if (lodgingIndex == null || !mounted) return;
-        _recordAnnotationTap();
+
         if (lodgingIndex == _selectedLodgingIndex) {
           _openSelectedLodgingBooking();
           return;
@@ -2025,7 +2008,7 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
           right: 60,
         ),
         0,
-        _threeD ? 55 : 0,
+        0,
         16,
         null,
       );
@@ -2096,41 +2079,29 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
     );
   }
 
-  Future<void> _handleMapTap(MapContentGestureContext gesture) async {
-    final generation = ++_mapTapGeneration;
-    // Native annotation callbacks can arrive after the generic map tap.
-    await Future<void>.delayed(const Duration(milliseconds: 100));
-    if (!mounted || generation != _mapTapGeneration) return;
-    final lastAnnotationTapAt = _lastAnnotationTapAt;
-    if (lastAnnotationTapAt != null &&
-        DateTime.now().difference(lastAnnotationTapAt) <
-            const Duration(milliseconds: 250)) {
-      return;
-    }
-    final coordinates = gesture.point.coordinates;
-    final match = findNearbyTrailStage(
-      latitude: coordinates.lat.toDouble(),
-      longitude: coordinates.lng.toDouble(),
-      locationAccuracyM: 0,
-      routePoints: widget.points,
-      stages: widget.direction.isReversed
-          ? widget.stages.reversed.toList(growable: false)
-          : widget.stages,
-      direction: widget.direction,
-      proximityThresholdM: mapTrailTapToleranceM(_currentZoom),
-    );
-    if (match == null || !mounted) return;
-    final stageIndex = widget.stages.indexWhere(
-      (stage) => stage.id == match.stageId,
-    );
-    if (stageIndex >= 0) {
-      await _selectStage(stageIndex, centerOnSelection: false);
-    }
-  }
-
-  void _recordAnnotationTap() {
-    _mapTapGeneration++;
-    _lastAnnotationTapAt = DateTime.now();
+  void _positionCompass(double controlsBottom) {
+    // iOS ornaments include the safe area; Android margins use the map bounds.
+    final nativeInset = Theme.of(context).platform == TargetPlatform.iOS
+        ? MediaQuery.viewPaddingOf(context).bottom
+        : 0.0;
+    final next = math.max(0.0, controlsBottom + 4 - nativeInset);
+    if (_compassBottom == next) return;
+    _compassBottom = next;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final map = _map;
+      if (!mounted || map == null) return;
+      unawaited(
+        map.compass
+            .updateSettings(
+              CompassSettings(
+                position: OrnamentPosition.BOTTOM_RIGHT,
+                marginBottom: _compassBottom,
+                marginRight: 16,
+              ),
+            )
+            .catchError((_) {}),
+      );
+    });
   }
 
   void _handleCameraGesture(MapContentGestureContext gesture) {
@@ -2169,66 +2140,11 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
     }
   }
 
-  Future<void> _applyTerrain(MapboxMap map, bool threeD) async {
-    const sourceId = 'trail-map-dem';
-    final hasSource = await map.style.styleSourceExists(sourceId);
-    if (!threeD && !hasSource) return;
-    if (!hasSource) {
-      await map.style.addSource(
-        RasterDemSource(
-          id: sourceId,
-          url: 'mapbox://mapbox.mapbox-terrain-dem-v1',
-          tileSize: 512,
-          maxzoom: 14,
-        ),
-      );
-    }
-    await map.style.setStyleTerrain(
-      jsonEncode({'source': sourceId, 'exaggeration': threeD ? 1.0 : 0.0}),
-    );
-  }
-
-  Future<void> _toggleViewMode() async {
-    final map = _map;
-    if (map == null ||
-        !_initialCameraApplied ||
-        _changingView ||
-        _changingBackground) {
-      return;
-    }
-    final next = !_threeD;
-    setState(() => _changingView = true);
-    try {
-      _cameraIntent.requestFocus();
-      await map.cancelCameraAnimation();
-      await _applyTerrain(map, next);
-      if (!mounted) return;
-      await map.easeTo(
-        CameraOptions(pitch: next ? 55 : 0),
-        MapAnimationOptions(duration: 650),
-      );
-      if (mounted) setState(() => _threeD = next);
-    } catch (_) {
-      // Leave the current mode usable if terrain or the native camera fails.
-      try {
-        await _applyTerrain(map, _threeD);
-      } catch (_) {}
-      if (mounted) {
-        _showMessage(
-          'Could not load this map layer. Check your connection and try again.',
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _changingView = false);
-    }
-  }
-
   Future<void> _openBackgroundSheet() async {
     if (!mounted ||
         _map == null ||
         !_initialCameraApplied ||
         _changingBackground ||
-        _changingView ||
         _updatingZoomLayers ||
         _changingStageVisibility ||
         _changingLodgingVisibility) {
@@ -2284,7 +2200,6 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
   }
 
   Future<void> _refreshStyleMarkers(MapboxMap map) async {
-    await _applyTerrain(map, _threeD);
     await _issueLayer?.update(
       ref.read(trailIssuesProvider(ref.read(selectedTrailIdProvider))).value ??
           const [],
@@ -2388,7 +2303,7 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
           ? MbxEdgeInsets(top: 56, left: 24, bottom: bottomPadding, right: 48)
           : MbxEdgeInsets(top: 38, left: 30, bottom: bottomPadding, right: 48),
       bearing,
-      _threeD ? 55 : 0,
+      0,
       null,
       null,
     );
@@ -2461,7 +2376,7 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
       ),
       MbxEdgeInsets(top: 96, left: 64, bottom: 130, right: 80),
       0,
-      _threeD ? 55 : 0,
+      0,
       14,
       null,
     );
@@ -2742,6 +2657,7 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
                         constraints.maxHeight +
                     12,
               );
+        _positionCompass(controlsBottom);
         _lastMapSize = constraints.biggest;
         return Stack(
           children: [
@@ -2850,14 +2766,13 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
                     onPressed: _openBackgroundSheet,
                   ),
                   const SizedBox(height: 10),
-                  _MapControl(
-                    key: const ValueKey('map-view-mode-control'),
-                    tooltip: _threeD ? '2D' : '3D',
-                    icon: null,
-                    label: _changingView ? null : (_threeD ? '2D' : '3D'),
-                    isSelected: _threeD,
-                    selectedColor: EurotrexPalette.navy,
-                    onPressed: _toggleViewMode,
+                  // Native Mapbox compass occupies this slot and handles north reset.
+                  const IgnorePointer(
+                    child: SizedBox(
+                      key: ValueKey('map-native-compass-slot'),
+                      width: 48,
+                      height: 48,
+                    ),
                   ),
                 ],
               ),
@@ -3461,7 +3376,7 @@ String _formatMapPhoneForDisplay(String number) {
       '${national.substring(2, 5)} ${national.substring(5)}';
 }
 
-class MapAlternativeRouteInfoSheet extends StatelessWidget {
+class MapAlternativeRouteInfoSheet extends ConsumerWidget {
   const MapAlternativeRouteInfoSheet.excursion({
     required TrailExcursionRoute route,
     required this.formatter,
@@ -3484,18 +3399,23 @@ class MapAlternativeRouteInfoSheet extends StatelessWidget {
   final VoidCallback onClose;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final excursion = excursionRoute?.excursion;
     final detour = detourRoute?.detour;
     final isExcursion = excursion != null;
     final title = excursion?.displayName ?? detour!.name;
     final distanceKm = excursion?.routeDistanceKm ?? detour!.routeDistanceKm;
-    final walkingMinutes =
-        excursion?.estimatedWalkingTimeMinutes ??
-        detour!.estimatedWalkingTimeMinutes;
     final ascentM = excursion?.elevationUpM ?? detour!.elevationUpM;
     final descentM = excursion?.elevationDownM ?? detour!.elevationDownM;
+    final reversed =
+        !isExcursion && ref.watch(trailDirectionProvider).isReversed;
+    final walkingMinutes = estimateMunterWalkingTime(
+      distanceKm: excursion?.totalDistanceKm ?? distanceKm,
+      ascentM: reversed ? descentM : ascentM,
+      descentM: reversed ? ascentM : descentM,
+      speedKmh: ref.watch(appSettingsProvider).dailySpeedKmh,
+    ).inMinutes;
     return _MapSelectionSheet(
       key: ValueKey(
         'map-alternative-route-sheet-${excursion?.id ?? detour?.id}',
@@ -4220,7 +4140,6 @@ class _MapControl extends StatelessWidget {
     required this.icon,
     required this.onPressed,
     this.isSelected = false,
-    this.label,
     this.selectedColor = _accommodationBlue,
   });
 
@@ -4229,7 +4148,6 @@ class _MapControl extends StatelessWidget {
   final VoidCallback onPressed;
   final bool isSelected;
   final Color selectedColor;
-  final String? label;
 
   @override
   Widget build(BuildContext context) {
@@ -4240,24 +4158,15 @@ class _MapControl extends StatelessWidget {
       child: IconButton(
         tooltip: tooltip,
         onPressed: onPressed,
-        icon: label != null
-            ? Text(
-                label!,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w800,
+        icon: icon == null
+            ? SizedBox.square(
+                dimension: 20,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.5,
                   color: isSelected ? Colors.white : _ink,
                 ),
               )
-            : (icon == null
-                  ? SizedBox.square(
-                      dimension: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.5,
-                        color: isSelected ? Colors.white : _ink,
-                      ),
-                    )
-                  : Icon(icon, color: isSelected ? Colors.white : _ink)),
+            : Icon(icon, color: isSelected ? Colors.white : _ink),
       ),
     );
   }

@@ -1,3 +1,4 @@
+import '../../stages/domain/walking_time_estimator.dart';
 import '../../accommodation/domain/lodging.dart';
 import '../../stages/domain/stage.dart';
 import '../../trail/domain/trail_direction.dart';
@@ -29,6 +30,7 @@ class RoutePlanRequest {
     required this.minimumDailyDistanceKm,
     required this.maximumDailyDistanceKm,
     this.maximumDailyWalkingMinutes,
+    this.walkingSpeedKmh = 4,
     this.walkingDays,
     this.startDate,
     this.overnightPreference = RouteOvernightPreference.accommodation,
@@ -47,6 +49,7 @@ class RoutePlanRequest {
   final double minimumDailyDistanceKm;
   final double maximumDailyDistanceKm;
   final int? maximumDailyWalkingMinutes;
+  final double walkingSpeedKmh;
   final int? walkingDays;
   final DateTime? startDate;
   final RouteOvernightPreference overnightPreference;
@@ -82,6 +85,7 @@ class RoutePlanRequest {
     bool? includeUnknownAccommodationPrices,
     RoutePlanStyle? style,
   }) => RoutePlanRequest(
+    walkingSpeedKmh: walkingSpeedKmh,
     startStageId: startStageId,
     finishStageId: finishStageId,
     minimumDailyDistanceKm: minimumDailyDistanceKm,
@@ -316,7 +320,12 @@ RoutePlan? buildRoutePlanFromStops({
         distanceKm: distance,
         ascentM: effort.ascentM,
         descentM: effort.descentM,
-        estimatedWalkingMinutes: (distance * 12 + effort.ascentM / 10).round(),
+        estimatedWalkingMinutes: estimateMunterWalkingTime(
+          distanceKm: distance,
+          ascentM: effort.ascentM,
+          descentM: effort.descentM,
+          speedKmh: request.walkingSpeedKmh,
+        ).inMinutes,
         usesCamping: overnight.usesCamping,
         accommodation: overnight.lodging,
         estimatedCostEur: overnight.costEur,
@@ -424,7 +433,12 @@ RoutePlan? buildDeterministicRoutePlan({
           destinationIndex: destinationIndex,
           direction: direction,
         );
-        final walkingMinutes = (distance * 12 + effort.ascentM / 10).round();
+        final walkingMinutes = estimateMunterWalkingTime(
+          distanceKm: distance,
+          ascentM: effort.ascentM,
+          descentM: effort.descentM,
+          speedKmh: request.walkingSpeedKmh,
+        ).inMinutes;
         final maximumWalkingMinutes = request.maximumDailyWalkingMinutes;
         if (maximumWalkingMinutes != null &&
             walkingMinutes > maximumWalkingMinutes) {

@@ -5,6 +5,38 @@ import 'package:eurotrex/features/trail/domain/trail_direction.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test(
+    'daily speed changes planning time limits and edited-stop estimates',
+    () {
+      final stages = [_stage('start', 2, 0), _stage('finish', 1, 10)];
+      RoutePlanRequest request(double speed) => RoutePlanRequest(
+        startStageId: 'start',
+        finishStageId: 'finish',
+        minimumDailyDistanceKm: 1,
+        maximumDailyDistanceKm: 20,
+        maximumDailyWalkingMinutes: 100,
+        walkingSpeedKmh: speed,
+      );
+      RoutePlan? plan(double speed) => buildDeterministicRoutePlan(
+        stages: stages,
+        lodgings: [],
+        direction: TrailDirection.pafosToLarnaka,
+        request: request(speed),
+      );
+      expect(plan(4), isNull);
+      expect(plan(8)!.days.single.estimatedWalkingMinutes, 85);
+      final rebuilt = buildRoutePlanFromStops(
+        stages: stages,
+        lodgings: [],
+        direction: TrailDirection.pafosToLarnaka,
+        request: request(8).copyWith(),
+        stopStageIds: [],
+        accommodationIdsByStage: {},
+      );
+      expect(rebuilt!.days.single.estimatedWalkingMinutes, 85);
+    },
+  );
+
   test('camping never substitutes an unlisted hotel for a campsite', () {
     final plan = buildDeterministicRoutePlan(
       stages: [
@@ -162,8 +194,8 @@ void main() {
       ),
     );
 
-    expect(build(140)!.days, hasLength(4));
-    expect(build(120), isNull);
+    expect(build(165)!.days, hasLength(4));
+    expect(build(160), isNull);
   });
 
   test(

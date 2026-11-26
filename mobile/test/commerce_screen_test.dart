@@ -1,3 +1,8 @@
+import 'package:eurotrex/features/commerce/presentation/commerce_legal_screen.dart';
+import 'package:eurotrex/features/commerce/presentation/commerce_legal_content.g.dart';
+import 'package:eurotrex/features/settings/presentation/settings_screen.dart';
+import 'package:eurotrex/features/stages/presentation/stages_controller.dart';
+import 'package:eurotrex/features/stages/domain/stage.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -64,6 +69,11 @@ class _UnavailablePurchases extends FakePurchases {
   }
 }
 
+class _Stages extends StagesController {
+  @override
+  Future<List<TrailStage>> build() async => [];
+}
+
 class _Elevation extends ElevationController {
   @override
   Future<List<RoutePoint>> build() async => [];
@@ -92,6 +102,8 @@ void main() {
   Widget app(Widget screen) => ProviderScope(
     overrides: [
       commerceProvider.overrideWithValue(controller),
+      commerceConfigProvider.overrideWithValue(controller.config),
+      stagesProvider.overrideWith(_Stages.new),
       offlineMapProvider.overrideWith(() => offline),
       elevationProvider.overrideWith(_Elevation.new),
     ],
@@ -99,6 +111,94 @@ void main() {
       localizationsDelegates: const [AppLocalizations.delegate],
       home: screen,
     ),
+  );
+
+  testWidgets(
+    'settings group order and removing a download preserves purchase',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(400, 1600));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      purchases.ownership[purchases.id] = {'trail_cyprus_e4'};
+      await controller.refresh();
+      await tester.pumpWidget(app(const SettingsScreen()));
+      await tester.pumpAndSettle();
+      expect(find.text('Walking preferences'), findsOneWidget);
+      final speed = find.byKey(const ValueKey('daily-speed-settings'));
+      final direction = find.byKey(const ValueKey('trail-direction-settings'));
+      final language = find.byKey(const ValueKey('language-settings-card'));
+      final units = find.byKey(const ValueKey('measurement-settings-card'));
+      final downloads = find.byKey(
+        const ValueKey('downloads-storage-settings'),
+      );
+      final account = find.byKey(const ValueKey('account-purchases-settings'));
+      for (final pair in [
+        [account, speed],
+        [speed, direction],
+        [direction, language],
+        [language, units],
+        [units, downloads],
+      ]) {
+        expect(
+          tester.getTopLeft(pair[0]).dy,
+          lessThan(tester.getTopLeft(pair[1]).dy),
+        );
+      }
+      await offline.download(_points);
+      await tester.pumpAndSettle();
+      final remove = find.byKey(const Key('settings-delete-offline-maps'));
+      await tester.ensureVisible(remove);
+      await tester.pumpAndSettle();
+      await tester.tap(remove);
+      await tester.pumpAndSettle();
+      expect(find.text('Remove download?'), findsOneWidget);
+      expect(find.text(purchasedMapRemovalMessage), findsOneWidget);
+      await tester.tap(find.byKey(const Key('confirm-delete-offline-maps')));
+      await tester.pumpAndSettle();
+      expect(offline.deletes, 1);
+      expect(controller.owns('cyprus-e4'), isTrue);
+      expect(find.text('Purchased · Not downloaded'), findsOneWidget);
+      expect(find.text('Download again'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'purchase terms and privacy open natively and return to checkout',
+    (tester) async {
+      await tester.pumpWidget(
+        app(const OfflineMapScreen(trailId: 'cyprus-e4', points: _points)),
+      );
+      await tester.pumpAndSettle();
+      for (final entry in {'Terms': 'terms', 'Privacy': 'privacy'}.entries) {
+        final link = find.widgetWithText(TextButton, entry.key);
+        await tester.scrollUntilVisible(link, 250);
+        await tester.pumpAndSettle();
+        await tester.tap(link);
+        await tester.pumpAndSettle();
+        expect(find.byType(CommerceLegalScreen), findsOneWidget);
+        expect(
+          find.text(commerceLegalParagraphs[entry.value]!.first),
+          findsOneWidget,
+        );
+        if (entry.value == 'privacy') {
+          final accountLink = find.widgetWithText(
+            TextButton,
+            'Account & purchases',
+          );
+          await tester.ensureVisible(accountLink);
+          await tester.pumpAndSettle();
+          await tester.tap(accountLink);
+          await tester.pumpAndSettle();
+          expect(find.byType(AccountPurchasesScreen), findsOneWidget);
+          await tester.pageBack();
+          await tester.pumpAndSettle();
+        }
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+        expect(find.byType(OfflineMapScreen), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      }
+      expect(offline.downloads, 0);
+    },
   );
 
   testWidgets(
@@ -118,22 +218,28 @@ void main() {
       );
       expect(find.text('€9.99'), findsOneWidget);
       expect(find.text('One-time purchase'), findsOneWidget);
-      await tester.ensureVisible(find.text('Restore purchases'));
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('restore-purchases-link')),
+        200,
+      );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Restore purchases'));
+      await tester.tap(find.byKey(const ValueKey('restore-purchases-link')));
       await tester.pumpAndSettle();
       expect(purchases.restores, 0);
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
       expect(purchases.restores, 0);
-      await tester.ensureVisible(find.text('Restore purchases'));
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('restore-purchases-link')),
+        200,
+      );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Restore purchases'));
+      await tester.tap(find.byKey(const ValueKey('restore-purchases-link')));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(FilledButton, 'Restore purchases'));
       await tester.pumpAndSettle();
       expect(purchases.restores, 1);
-      expect(find.text('Download map'), findsOneWidget);
+      expect(find.text('Download again'), findsOneWidget);
       expect(offline.downloads, 0);
       expect(find.text('Buy & download'), findsNothing);
     },
@@ -199,7 +305,7 @@ void main() {
     offline.finishDownload!.complete();
     await tester.pumpAndSettle();
     expect(find.text('Offline map downloaded'), findsOneWidget);
-    expect(find.text('Remove offline map'), findsOneWidget);
+    expect(find.text('Remove download'), findsOneWidget);
   });
 
   testWidgets('cancelled purchase never starts downloading', (tester) async {
@@ -221,6 +327,7 @@ void main() {
       app(const OfflineMapScreen(trailId: 'cyprus-e4', points: _points)),
     );
     await tester.pumpAndSettle();
+    expect(find.text('Check purchases'), findsNothing);
     await tester.tap(find.text('Buy & download'));
     await tester.pumpAndSettle();
     expect(offline.downloads, 0);
@@ -230,6 +337,30 @@ void main() {
       ),
       findsOneWidget,
     );
+    final options = find.byKey(const ValueKey('purchase-account-options'));
+    await tester.scrollUntilVisible(options, 200);
+    await tester.pumpAndSettle();
+    await tester.tap(options);
+    await tester.pumpAndSettle();
+    final check = find.widgetWithText(TextButton, 'Check purchases');
+    await tester.ensureVisible(check);
+    await tester.pumpAndSettle();
+    await tester.tap(check);
+    await tester.pumpAndSettle();
+    expect(check, findsOneWidget);
+    expect(offline.downloads, 0);
+    purchases.ownership[purchases.id] = {'trail_cyprus_e4'};
+    await tester.ensureVisible(check);
+    await tester.pumpAndSettle();
+    await tester.tap(check);
+    await tester.pumpAndSettle();
+    expect(find.text('Check purchases'), findsNothing);
+    await tester.tap(
+      find.byKey(const ValueKey('close-purchase-account-options')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Download again'), findsOneWidget);
+    expect(purchases.purchases, 1);
   });
 
   testWidgets(
@@ -245,47 +376,107 @@ void main() {
       expect(purchases.purchases, 1);
       expect(offline.downloads, 1);
       offline.failDownload = false;
-      await tester.tap(find.text('Download map'));
+      await tester.tap(find.text('Download again'));
       await tester.pumpAndSettle();
       expect(purchases.purchases, 1);
       expect(offline.downloads, 2);
-      await tester.tap(find.text('Remove offline map'));
+      await tester.tap(find.text('Remove download'));
       await tester.pumpAndSettle();
+      expect(find.text(purchasedMapRemovalMessage), findsOneWidget);
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
       expect(offline.deletes, 0);
-      await tester.tap(find.text('Remove offline map'));
+      await tester.tap(find.text('Remove download'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilledButton, 'Remove'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Remove download'));
       await tester.pumpAndSettle();
       expect(offline.deletes, 1);
-      expect(find.text('Download map'), findsOneWidget);
+      expect(controller.owns('cyprus-e4'), isTrue);
+      expect(find.text('Purchased · Not downloaded'), findsOneWidget);
+      expect(find.text('Download again'), findsOneWidget);
+      expect(find.text('Buy & download'), findsNothing);
+      await tester.tap(find.text('Download again'));
+      await tester.pumpAndSettle();
+      expect(offline.downloads, 3);
+      expect(purchases.purchases, 1);
     },
   );
 
-  testWidgets('optional email expands inline without a second screen', (
-    tester,
-  ) async {
+  testWidgets('account sheet signs in and returns to checkout', (tester) async {
     await tester.pumpWidget(
       app(const OfflineMapScreen(trailId: 'cyprus-e4', points: _points)),
     );
     await tester.pumpAndSettle();
-    final email = find.widgetWithText(OutlinedButton, 'Continue with email');
-    await tester.ensureVisible(email);
+    expect(find.byType(TextField), findsNothing);
+    expect(
+      find.text(
+        'Optional. Sign in to use your purchases on iPhone and Android.',
+      ),
+      findsNothing,
+    );
+    final email = find.byKey(const ValueKey('purchase-account-options'));
+    await tester.scrollUntilVisible(email, 200);
+    await tester.pumpAndSettle();
     await tester.tap(email);
     await tester.pumpAndSettle();
     expect(find.byType(AccountPurchasesScreen), findsNothing);
+    expect(find.byType(BottomSheet), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'hiker@example.test');
     await tester.ensureVisible(find.text('Send sign-in link'));
     await tester.tap(find.text('Send sign-in link'));
     await tester.pumpAndSettle();
     expect(auth.sends, 1);
-    expect(purchases.purchases, 0);
     expect(
       find.text('Check your email and open the sign-in link on this device.'),
       findsOneWidget,
     );
+    controller.receiveLink(
+      Uri.parse('https://eurotrex.firebaseapp.com/__/auth/links?test=1'),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Complete sign-in'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Complete sign-in'));
+    await tester.pumpAndSettle();
+    expect(find.text('hiker@example.test'), findsOneWidget);
+    await tester.tap(
+      find.byKey(const ValueKey('close-purchase-account-options')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.byType(OfflineMapScreen), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
+  testWidgets('account sheet remains usable with keyboard on a narrow phone', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetViewInsets);
+    await tester.pumpWidget(
+      app(const OfflineMapScreen(trailId: 'cyprus-e4', points: _points)),
+    );
+    await tester.pumpAndSettle();
+    final options = find.byKey(const ValueKey('purchase-account-options'));
+    await tester.scrollUntilVisible(options, 200);
+    await tester.pumpAndSettle();
+    await tester.tap(options);
+    await tester.pumpAndSettle();
+    tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byType(TextField));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'hiker@example.test');
+    final send = find.text('Send sign-in link');
+    await tester.ensureVisible(send);
+    await tester.pumpAndSettle();
+    expect(tester.getBottomRight(send).dy, lessThanOrEqualTo(360));
+    expect(tester.takeException(), isNull);
+    expect(auth.sends, 0);
+  });
+
   testWidgets('retry recovers from an initially unavailable purchase service', (
     tester,
   ) async {

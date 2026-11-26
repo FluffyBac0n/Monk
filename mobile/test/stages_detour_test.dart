@@ -244,7 +244,7 @@ void main() {
     expect(find.text('6.7 km'), findsOneWidget);
     expect(find.text('5.5 km'), findsOneWidget);
     expect(find.text('+1.2 km'), findsOneWidget);
-    expect(find.text('+21 min'), findsOneWidget);
+    expect(find.text('+30 min'), findsOneWidget);
 
     final mapPreview = find.byKey(const Key('stage-map-open'));
     await tester.scrollUntilVisible(
