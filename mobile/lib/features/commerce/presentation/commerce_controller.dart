@@ -219,7 +219,17 @@ class CommerceController extends ChangeNotifier {
     if (link == null) return;
     access = null;
     _changed();
-    account = await auth.completeLink(input.trim(), link);
+    try {
+      account = await auth.completeLink(input.trim(), link);
+    } on InvalidSignInLinkFailure {
+      // Return the shared form to Send sign-in link, keeping the email filled.
+      // Do not discard a newer link that arrived while this attempt was pending.
+      if (pendingLink == link) {
+        pendingLink = null;
+        pendingEmail = input.trim();
+      }
+      rethrow;
+    }
     // Consume only after successful auth. A failed store link can be retried
     // through Check purchases without reusing a one-time email credential.
     pendingLink = null;
@@ -243,14 +253,16 @@ class CommerceController extends ChangeNotifier {
   });
 
   Future<bool> deleteAccount() => _run(() async {
-    await auth.deleteAccount();
+    final deleted = await auth.deleteAccount();
     account = null;
     access = null;
     pendingLink = null;
     pendingEmail = null;
     await saveEmail(null);
     await _connectPurchases();
-    message = 'Account deleted. Store purchases are not refunded.';
+    message = deleted
+        ? 'Account deleted. Store purchases are not refunded.'
+        : 'Account deletion requested. It will finish automatically. Store purchases are not refunded.';
   });
 
   @override

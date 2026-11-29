@@ -68,6 +68,16 @@ Future<void> _restore(
     'Restore purchases',
   )) {
     await controller.restore();
+    if (context.mounted &&
+        controller.message == 'No purchases found for this store account.') {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            context.l10n.t('No purchases found for this store account.'),
+          ),
+        ),
+      );
+    }
   }
 }
 
@@ -174,7 +184,7 @@ class _OfflineMapScreenState extends ConsumerState<OfflineMapScreen> {
         : ref.watch(elevationProvider).value ?? <RoutePoint>[];
     final l10n = context.l10n;
     return _CommercePage(
-      title: l10n.t('Offline map'),
+      title: l10n.t('Download offline map'),
       child: ListenableBuilder(
         listenable: commerce,
         builder: (context, _) => FutureBuilder<PurchaseOffer>(
@@ -197,286 +207,397 @@ class _OfflineMapScreenState extends ConsumerState<OfflineMapScreen> {
                     }.contains(commerce.message));
             final removalFailed = state?.failure == OfflineMapFailure.removal;
             return LayoutBuilder(
-              builder: (context, constraints) => SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    minHeight: constraints.maxHeight > 44
-                        ? constraints.maxHeight - 44
-                        : 0,
+              builder: (context, constraints) {
+                final compact =
+                    constraints.maxHeight < 650 ||
+                    MediaQuery.textScalerOf(context).scale(15) > 18;
+                final tight =
+                    constraints.maxHeight < 500 &&
+                    MediaQuery.textScalerOf(context).scale(15) <= 18;
+                // With enlarged text, keep checkout above the longer benefit
+                // descriptions rather than shrinking text or clipping controls.
+                final checkoutFirst =
+                    needsPurchase &&
+                    snapshot.hasData &&
+                    MediaQuery.textScalerOf(context).scale(15) > 18;
+                final details = <Widget>[
+                  if (ready || downloading)
+                    Text(
+                      l10n.t(
+                        ready
+                            ? 'Offline map downloaded'
+                            : 'Downloading offline map',
+                      ),
+                    )
+                  else if (commerce.owns(widget.trailId))
+                    Text(
+                      l10n.t(
+                        state?.phase == OfflineMapPhase.notDownloaded
+                            ? 'Purchased · Not downloaded'
+                            : 'Purchased',
+                      ),
+                      style: const TextStyle(
+                        color: EurotrexPalette.navy,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    )
+                  else ...[
+                    _MapBenefit(
+                      Icons.map_rounded,
+                      widget.trailId == 'cyprus-e4'
+                          ? 'Full route · Paphos ↔ Larnaca'
+                          : 'Detailed trail maps',
+                      compact: compact,
+                    ),
+                    SizedBox(height: compact ? 8 : 14),
+                    _MapBenefit(
+                      Icons.wifi_off_rounded,
+                      'Navigate offline',
+                      compact: compact,
+                    ),
+                    if (commerce.requiresPurchase(widget.trailId)) ...[
+                      SizedBox(height: compact ? 8 : 14),
+                      _MapBenefit(
+                        Icons.file_download_rounded,
+                        'Download again anytime',
+                        compact: compact,
+                      ),
+                    ],
+                  ],
+                ];
+                final topPadding = tight ? 0.0 : compact ? 4.0 : 20.0;
+                final bottomPadding = tight ? 0.0 : compact ? 4.0 : 24.0;
+                return SingleChildScrollView(
+                  padding: EdgeInsets.fromLTRB(
+                    16,
+                    topPadding,
+                    16,
+                    bottomPadding,
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      _MapPurchaseCard(
-                        title:
-                            trailProducts[widget.trailId]?.name ??
-                            widget.trailId,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            if (ready || downloading)
-                              Text(
-                                l10n.t(
-                                  ready
-                                      ? 'Offline map downloaded'
-                                      : 'Downloading offline map',
-                                ),
-                              )
-                            else if (commerce.owns(widget.trailId))
-                              Text(
-                                l10n.t(
-                                  state?.phase == OfflineMapPhase.notDownloaded
-                                      ? 'Purchased · Not downloaded'
-                                      : 'Purchased',
-                                ),
-                                style: const TextStyle(
-                                  color: EurotrexPalette.navy,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              )
-                            else ...[
-                              const _MapBenefit(
-                                Icons.map_outlined,
-                                'Detailed trail maps',
-                              ),
-                              const SizedBox(height: 22),
-                              const _MapBenefit(
-                                Icons.wifi_off_rounded,
-                                'Navigate offline',
-                              ),
-                              if (commerce.requiresPurchase(
-                                widget.trailId,
-                              )) ...[
-                                const SizedBox(height: 22),
-                                const _MapBenefit(
-                                  Icons.file_download_outlined,
-                                  'Download again anytime',
-                                ),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight:
+                          constraints.maxHeight > topPadding + bottomPadding
+                          ? constraints.maxHeight - topPadding - bottomPadding
+                          : 0,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        _MapPurchaseCard(
+                          compact: compact,
+                          tight: tight,
+                          imageAsset: widget.trailId == 'cyprus-e4'
+                              ? 'assets/branding/cyprus_e4_forest.jpg'
+                              : null,
+                          title:
+                              trailProducts[widget.trailId]?.name ??
+                              widget.trailId,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (!checkoutFirst) ...details,
+                              if (commerce.busy && !downloading) ...[
+                                const SizedBox(height: 16),
+                                const LinearProgressIndicator(),
                               ],
-                            ],
-                            if (commerce.busy && !downloading) ...[
-                              const SizedBox(height: 16),
-                              const LinearProgressIndicator(),
-                            ],
-                            if (commerce.message != null &&
-                                !_accountOptionsOpen)
-                              _Message(commerce.message!),
-                            if (offline.hasError)
-                              const _Message(
-                                'Offline map status could not be read.',
-                              ),
-                            if (state?.isFailed == true)
-                              _Message(
-                                state!.message ??
-                                    'Please try the download again.',
-                              ),
-                            if (downloading) ...[
-                              const SizedBox(height: 20),
-                              LinearProgressIndicator(value: state!.progress),
-                              const SizedBox(height: 8),
-                              Text(
-                                '${(state.progress * 100).round()}% · ${formatOfflineBytes(state.completedBytes)}',
-                              ),
-                            ] else if (ready && state!.completedBytes > 0) ...[
-                              const SizedBox(height: 12),
-                              Text(
-                                formatOfflineBytes(state.completedBytes),
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
+                              if (commerce.message != null &&
+                                  !_accountOptionsOpen)
+                                _Message(commerce.message!),
+                              if (offline.hasError)
+                                const _Message(
+                                  'Offline map status could not be read.',
                                 ),
-                              ),
-                            ],
-                            const SizedBox(height: 20),
-                            if (offline.isLoading)
-                              const Center(child: CircularProgressIndicator())
-                            else if (offline.hasError || removalFailed)
-                              OutlinedButton.icon(
-                                key: const ValueKey('refresh-offline-map'),
-                                onPressed: busy
-                                    ? null
-                                    : () => ref
-                                          .read(offlineMapProvider.notifier)
-                                          .refresh(),
-                                icon: const Icon(Icons.refresh_rounded),
-                                label: Text(l10n.t('Check again')),
-                              )
-                            else if (ready)
-                              OutlinedButton.icon(
-                                key: const ValueKey('delete-offline-map'),
-                                onPressed: busy ? null : _remove,
-                                icon: const Icon(Icons.delete_outline_rounded),
-                                label: Text(l10n.t('Remove download')),
-                              )
-                            else if (!downloading) ...[
-                              if (needsPurchase && snapshot.hasData) ...[
-                                const Divider(
-                                  color: EurotrexPalette.paleBlue,
-                                  height: 1,
+                              if (state?.isFailed == true)
+                                _Message(
+                                  state!.message ??
+                                      'Please try the download again.',
                                 ),
-                                const SizedBox(height: 18),
-                                Wrap(
-                                  spacing: 12,
-                                  runSpacing: 6,
-                                  crossAxisAlignment: WrapCrossAlignment.center,
-                                  children: [
-                                    Text(
-                                      snapshot.data!.price,
-                                      key: const ValueKey(
-                                        'offline-map-store-price',
-                                      ),
-                                      style: const TextStyle(
-                                        fontSize: 30,
-                                        height: 1.1,
-                                        letterSpacing: -.5,
-                                        color: EurotrexPalette.navy,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                    Text(
-                                      l10n.t('One-time purchase'),
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .bodySmall
-                                          ?.copyWith(
-                                            color: const Color(0xFF62717C),
-                                          ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 18),
-                              ],
-                              if (needsPurchase && snapshot.hasError) ...[
+                              if (downloading) ...[
+                                const SizedBox(height: 20),
+                                LinearProgressIndicator(value: state!.progress),
+                                const SizedBox(height: 8),
                                 Text(
-                                  l10n.t(
-                                    'This map is not available to buy yet.',
+                                  '${(state.progress * 100).round()}% · ${formatOfflineBytes(state.completedBytes)}',
+                                ),
+                              ] else if (ready &&
+                                  state!.completedBytes > 0) ...[
+                                const SizedBox(height: 12),
+                                Text(
+                                  formatOfflineBytes(state.completedBytes),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
                                   ),
                                 ),
-                                TextButton.icon(
+                              ],
+                              SizedBox(
+                                height: tight
+                                    ? 8
+                                    : compact
+                                    ? 12
+                                    : 32,
+                              ),
+                              if (offline.isLoading)
+                                const Center(child: CircularProgressIndicator())
+                              else if (offline.hasError || removalFailed)
+                                OutlinedButton.icon(
+                                  key: const ValueKey('refresh-offline-map'),
                                   onPressed: busy
                                       ? null
-                                      : () async {
-                                          await commerce.refresh();
-                                          if (mounted) {
-                                            setState(() {
-                                              _offer = commerce.offer(
-                                                widget.trailId,
-                                              );
-                                            });
-                                          }
-                                        },
+                                      : () => ref
+                                            .read(offlineMapProvider.notifier)
+                                            .refresh(),
                                   icon: const Icon(Icons.refresh_rounded),
-                                  label: Text(l10n.t('Try again')),
-                                ),
-                              ] else
-                                FilledButton.icon(
-                                  key: const ValueKey('download-offline-map'),
-                                  style: FilledButton.styleFrom(
-                                    minimumSize: const Size.fromHeight(54),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(14),
-                                    ),
-                                    textStyle: Theme.of(context)
-                                        .textTheme
-                                        .labelLarge
-                                        ?.copyWith(fontWeight: FontWeight.w700),
+                                  label: Text(l10n.t('Check again')),
+                                )
+                              else if (ready)
+                                OutlinedButton.icon(
+                                  key: const ValueKey('delete-offline-map'),
+                                  onPressed: busy ? null : _remove,
+                                  icon: const Icon(
+                                    Icons.delete_outline_rounded,
                                   ),
-                                  onPressed:
-                                      busy ||
-                                          points.isEmpty ||
-                                          selectedTrail != widget.trailId ||
-                                          (needsPurchase &&
-                                              snapshot.data == null)
-                                      ? null
-                                      : () => _download(snapshot.data),
-                                  icon: Icon(
-                                    needsPurchase
-                                        ? Icons.shopping_bag_outlined
-                                        : Icons.file_download_outlined,
+                                  label: Text(l10n.t('Remove download')),
+                                )
+                              else if (!downloading) ...[
+                                if (needsPurchase && snapshot.hasData) ...[
+                                  const Divider(
+                                    color: EurotrexPalette.paleBlue,
+                                    height: 1,
                                   ),
-                                  label: Text(
-                                    needsPurchase
-                                        ? snapshot.data == null
-                                              ? l10n.t('Loading price…')
-                                              : l10n.t('Buy & download')
-                                        : l10n.t(
-                                            commerce.owns(widget.trailId)
-                                                ? 'Download again'
-                                                : 'Download map',
-                                          ),
+                                  SizedBox(height: tight ? 8 : 12),
+                                  Text(
+                                    l10n.t('One-time purchase'),
+                                    textAlign: TextAlign.center,
+                                    style: Theme.of(context).textTheme.bodySmall
+                                        ?.copyWith(
+                                          color: const Color(0xFF62717C),
+                                        ),
                                   ),
-                                ),
-                              if (points.isEmpty) ...[
-                                const SizedBox(height: 10),
-                                Text(l10n.t('Download the route data first.')),
-                              ],
-                            ],
-                          ],
-                        ),
-                      ),
-                      if (commerce.requiresPurchase(widget.trailId))
-                        Padding(
-                          padding: const EdgeInsets.only(top: 20),
-                          child: Column(
-                            key: const ValueKey('purchase-footer'),
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              if (!downloading) ...[
-                                Wrap(
-                                  alignment: WrapAlignment.center,
-                                  crossAxisAlignment: WrapCrossAlignment.center,
-                                  children: [
-                                    Text(
-                                      l10n.t('Already purchased?'),
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .bodySmall
-                                          ?.copyWith(
-                                            color: const Color(0xFF62717C),
-                                          ),
-                                    ),
-                                    TextButton(
-                                      key: const ValueKey(
-                                        'restore-purchases-link',
-                                      ),
-                                      onPressed: busy
-                                          ? null
-                                          : () => _restore(context, commerce),
-                                      child: Text(l10n.t('Restore')),
-                                    ),
-                                  ],
-                                ),
-                                Center(
-                                  child: TextButton.icon(
+                                  SizedBox(height: tight ? 6 : 8),
+                                  Text(
+                                    snapshot.data!.price,
                                     key: const ValueKey(
-                                      'purchase-account-options',
+                                      'offline-map-store-price',
                                     ),
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      fontSize: 32,
+                                      height: 1.1,
+                                      letterSpacing: -.5,
+                                      color: EurotrexPalette.navy,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  SizedBox(height: tight ? 8 : 12),
+                                ],
+                                if (needsPurchase && snapshot.hasError) ...[
+                                  Text(
+                                    l10n.t(
+                                      'This map is not available to buy yet.',
+                                    ),
+                                  ),
+                                  TextButton.icon(
                                     onPressed: busy
                                         ? null
-                                        : () => _openAccountOptions(
-                                            needsPurchaseCheck,
+                                        : () async {
+                                            await commerce.refresh();
+                                            if (mounted) {
+                                              setState(() {
+                                                _offer = commerce.offer(
+                                                  widget.trailId,
+                                                );
+                                              });
+                                            }
+                                          },
+                                    icon: const Icon(Icons.refresh_rounded),
+                                    label: Text(l10n.t('Try again')),
+                                  ),
+                                ] else
+                                  Align(
+                                    alignment: Alignment.center,
+                                    child: FilledButton(
+                                      key: const ValueKey(
+                                        'download-offline-map',
+                                      ),
+                                      style: FilledButton.styleFrom(
+                                        minimumSize: const Size(180, 48),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 24,
+                                          vertical: 12,
+                                        ),
+                                        backgroundColor: EurotrexPalette.blue,
+                                        foregroundColor: Colors.white,
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            14,
                                           ),
-                                    iconAlignment: IconAlignment.end,
-                                    icon: const Icon(
-                                      Icons.chevron_right_rounded,
-                                      size: 18,
-                                    ),
-                                    label: Text(l10n.t('Account options')),
-                                    style: TextButton.styleFrom(
-                                      foregroundColor: EurotrexPalette.navy,
+                                        ),
+                                        textStyle: Theme.of(context)
+                                            .textTheme
+                                            .labelLarge
+                                            ?.copyWith(
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                      ),
+                                      onPressed:
+                                          busy ||
+                                              points.isEmpty ||
+                                              selectedTrail != widget.trailId ||
+                                              (needsPurchase &&
+                                                  snapshot.data == null)
+                                          ? null
+                                          : () => _download(snapshot.data),
+                                      child: Text(
+                                        needsPurchase
+                                            ? snapshot.data == null
+                                                  ? l10n.t('Loading price…')
+                                                  : l10n.t('Buy now')
+                                            : l10n.t(
+                                                commerce.owns(widget.trailId)
+                                                    ? 'Download again'
+                                                    : 'Download map',
+                                              ),
+                                      ),
                                     ),
                                   ),
-                                ),
+                                if (needsPurchase && snapshot.hasData) ...[
+                                  SizedBox(
+                                    height: tight
+                                        ? 10
+                                        : compact
+                                        ? 14
+                                        : 20,
+                                  ),
+                                  Text(
+                                    Theme.of(context).platform ==
+                                            TargetPlatform.iOS
+                                        ? l10n.t('Billed via App Store')
+                                        : l10n.t('Billed via Google Play'),
+                                    key: const ValueKey(
+                                      'store-payment-context',
+                                    ),
+                                    textAlign: TextAlign.center,
+                                    style: Theme.of(context).textTheme.bodySmall
+                                        ?.copyWith(
+                                          color: const Color(0xFF62717C),
+                                        ),
+                                  ),
+                                ],
+                                if (points.isEmpty) ...[
+                                  const SizedBox(height: 10),
+                                  Text(
+                                    l10n.t('Download the route data first.'),
+                                  ),
+                                ],
                               ],
-                              const _CommerceLegalLinks(compact: true),
+                              if (checkoutFirst) ...[
+                                const SizedBox(height: 20),
+                                ...details,
+                              ],
                             ],
                           ),
                         ),
-                    ],
+                        if (commerce.requiresPurchase(widget.trailId))
+                          Padding(
+                            padding: EdgeInsets.only(top: compact ? 4 : 20),
+                            child: Column(
+                              key: const ValueKey('purchase-footer'),
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (!downloading && compact)
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Flexible(
+                                        child: TextButton(
+                                          key: const ValueKey(
+                                            'restore-purchases-link',
+                                          ),
+                                          onPressed: busy
+                                              ? null
+                                              : () =>
+                                                    _restore(context, commerce),
+                                          child: Text(l10n.t('Restore')),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Flexible(
+                                        child: TextButton(
+                                          key: const ValueKey(
+                                            'purchase-account-options',
+                                          ),
+                                          onPressed: busy
+                                              ? null
+                                              : () => _openAccountOptions(
+                                                  needsPurchaseCheck,
+                                                ),
+                                          child: Text(
+                                            l10n.t('Account options'),
+                                            textAlign: TextAlign.center,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                if (!downloading && !compact) ...[
+                                  Wrap(
+                                    alignment: WrapAlignment.center,
+                                    crossAxisAlignment:
+                                        WrapCrossAlignment.center,
+                                    children: [
+                                      Text(
+                                        l10n.t('Already purchased?'),
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .bodySmall
+                                            ?.copyWith(
+                                              color: const Color(0xFF62717C),
+                                            ),
+                                      ),
+                                      TextButton(
+                                        key: const ValueKey(
+                                          'restore-purchases-link',
+                                        ),
+                                        onPressed: busy
+                                            ? null
+                                            : () => _restore(context, commerce),
+                                        child: Text(l10n.t('Restore')),
+                                      ),
+                                    ],
+                                  ),
+                                  Center(
+                                    child: TextButton.icon(
+                                      key: const ValueKey(
+                                        'purchase-account-options',
+                                      ),
+                                      onPressed: busy
+                                          ? null
+                                          : () => _openAccountOptions(
+                                              needsPurchaseCheck,
+                                            ),
+                                      iconAlignment: IconAlignment.end,
+                                      icon: const Icon(
+                                        Icons.chevron_right_rounded,
+                                        size: 18,
+                                      ),
+                                      label: Text(l10n.t('Account options')),
+                                      style: TextButton.styleFrom(
+                                        foregroundColor: EurotrexPalette.navy,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                                const _CommerceLegalLinks(compact: true),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
-                ),
-              ),
+                );
+              },
             );
           },
         ),
@@ -587,9 +708,18 @@ class _PurchaseAccountOptions extends ConsumerWidget {
 
 // Product details and the primary action share a single, focused card.
 class _MapPurchaseCard extends StatelessWidget {
-  const _MapPurchaseCard({required this.title, required this.child});
+  const _MapPurchaseCard({
+    required this.title,
+    required this.child,
+    this.imageAsset,
+    required this.compact,
+    this.tight = false,
+  });
+  final bool compact;
+  final bool tight;
   final String title;
   final Widget child;
+  final String? imageAsset;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -600,7 +730,7 @@ class _MapPurchaseCard extends StatelessWidget {
       border: Border.all(color: EurotrexPalette.paleBlue),
       boxShadow: const [
         BoxShadow(
-          color: Color(0x081B3346),
+          color: Color(0x101B3346),
           blurRadius: 24,
           offset: Offset(0, 8),
         ),
@@ -609,42 +739,84 @@ class _MapPurchaseCard extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 36),
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [Color(0xFF213D50), Color(0xFF345C78)],
+        Stack(
+          children: [
+            Positioned.fill(
+              child: imageAsset == null
+                  ? const ColoredBox(color: Color(0xFF213D50))
+                  : Image.asset(
+                      imageAsset!,
+                      fit: BoxFit.cover,
+                      alignment: const Alignment(0, -.25),
+                      excludeFromSemantics: true,
+                    ),
             ),
-          ),
-          child: Row(
-            children: [
-              const ExcludeSemantics(
-                child: Icon(
-                  Icons.hiking_rounded,
-                  color: Color(0xFFE5BF40),
-                  size: 32,
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 28,
-                    height: 1.1,
-                    letterSpacing: -.5,
-                    color: Colors.white,
-                    fontWeight: FontWeight.w700,
+            const Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0x55303E4E), Color(0xEB172C34)],
                   ),
                 ),
               ),
-            ],
-          ),
+            ),
+            Container(
+              key: const ValueKey('offline-map-hero'),
+              width: double.infinity,
+              constraints: BoxConstraints(
+                minHeight: tight
+                    ? 56
+                    : compact
+                    ? 64
+                    : 140,
+              ),
+              padding: EdgeInsets.symmetric(
+                horizontal: compact ? 16 : 24,
+                vertical: compact ? 12 : 24,
+              ),
+              alignment: Alignment.centerLeft,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: tight ? 28 : 32,
+                      height: 1.1,
+                      letterSpacing: -.6,
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const Positioned(
+                    left: 0,
+                    bottom: -14,
+                    width: 36,
+                    height: 3,
+                    child: ColoredBox(color: Color(0xFFF0CA55)),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 36),
+          padding: EdgeInsets.fromLTRB(
+            compact ? 16 : 24,
+            tight
+                ? 12
+                : compact
+                ? 20
+                : 36,
+            compact ? 16 : 24,
+            tight
+                ? 8
+                : compact
+                ? 12
+                : 24,
+          ),
           child: child,
         ),
       ],
@@ -653,7 +825,8 @@ class _MapPurchaseCard extends StatelessWidget {
 }
 
 class _MapBenefit extends StatelessWidget {
-  const _MapBenefit(this.icon, this.label);
+  const _MapBenefit(this.icon, this.label, {required this.compact});
+  final bool compact;
   final IconData icon;
   final String label;
 
@@ -662,20 +835,21 @@ class _MapBenefit extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.center,
     children: [
       Container(
-        width: 32,
-        height: 32,
+        width: compact ? 32 : 36,
+        height: compact ? 32 : 36,
         decoration: BoxDecoration(
-          color: const Color(0xFFF0F5F7),
+          color: EurotrexPalette.paleBlue.withValues(alpha: .55),
           borderRadius: BorderRadius.circular(10),
         ),
-        child: Icon(icon, size: 18, color: EurotrexPalette.navy),
+        child: Icon(icon, size: 21, color: EurotrexPalette.navy),
       ),
-      const SizedBox(width: 12),
+      const SizedBox(width: 14),
       Expanded(
         child: Text(
-          context.l10n.t(label),
+          context.l10n.t(label).replaceAll('↔', '⇄'),
           style: const TextStyle(
-            fontSize: 14,
+            fontSize: 15,
+            fontWeight: FontWeight.w500,
             color: EurotrexPalette.navy,
             height: 1.4,
           ),
@@ -1012,13 +1186,16 @@ class _Message extends StatelessWidget {
   const _Message(this.text);
   final String text;
   @override
-  Widget build(BuildContext context) => Semantics(
-    liveRegion: true,
-    child: Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      child: Text(context.l10n.t(text)),
-    ),
-  );
+  Widget build(BuildContext context) =>
+      text == 'No purchases found for this store account.'
+      ? const SizedBox.shrink()
+      : Semantics(
+          liveRegion: true,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Text(context.l10n.t(text)),
+          ),
+        );
 }
 
 class _CommerceLegalLinks extends StatelessWidget {

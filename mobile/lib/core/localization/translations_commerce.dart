@@ -1,5 +1,17 @@
 // Purchase and email-link UI. English strings are the localization keys.
 const deCommerceTranslations = <String, String>{
+  "Account deletion requested. It will finish automatically. Store purchases are not refunded.":
+      "Kontolöschung angefordert. Sie wird automatisch abgeschlossen. Store-Käufe werden nicht erstattet.",
+  "Buy now": "Jetzt kaufen",
+  "Full route · Paphos ↔ Larnaca": "Gesamte Route · Paphos ↔ Larnaca",
+  "Shared map styles and fonts require additional storage.":
+      "Gemeinsame Kartenstile und Schriftarten benötigen zusätzlichen Speicher.",
+  "Map tiles: ~{size}": "Kartenkacheln: ~{size}",
+  "Estimating map size…": "Kartengröße wird geschätzt…",
+  "Map size varies by device": "Kartengröße variiert je nach Gerät",
+  "Billed via App Store": "Abrechnung über App Store",
+  "Billed via Google Play": "Abrechnung über Google Play",
+
   "Already purchased?": "Bereits gekauft?",
   "Restore": "Wiederherstellen",
   "Account options": "Kontooptionen",
@@ -85,6 +97,18 @@ const deCommerceTranslations = <String, String>{
       "Konto gelöscht. Store-Käufe werden nicht erstattet.",
 };
 const esCommerceTranslations = <String, String>{
+  "Account deletion requested. It will finish automatically. Store purchases are not refunded.":
+      "Se ha solicitado eliminar la cuenta. Se completará automáticamente. Las compras de la tienda no se reembolsan.",
+  "Buy now": "Comprar ahora",
+  "Full route · Paphos ↔ Larnaca": "Ruta completa · Pafos ↔ Lárnaca",
+  "Shared map styles and fonts require additional storage.":
+      "Los estilos de mapa y las fuentes compartidos requieren espacio adicional.",
+  "Map tiles: ~{size}": "Teselas del mapa: ~{size}",
+  "Estimating map size…": "Calculando tamaño del mapa…",
+  "Map size varies by device": "El tamaño varía según el dispositivo",
+  "Billed via App Store": "Pago vía App Store",
+  "Billed via Google Play": "Pago vía Google Play",
+
   "Already purchased?": "¿Ya lo compraste?",
   "Restore": "Restaurar",
   "Account options": "Opciones de cuenta",
@@ -170,6 +194,18 @@ const esCommerceTranslations = <String, String>{
       "Cuenta eliminada. No se reembolsan las compras de la tienda.",
 };
 const itCommerceTranslations = <String, String>{
+  "Account deletion requested. It will finish automatically. Store purchases are not refunded.":
+      "Eliminazione dell’account richiesta. Verrà completata automaticamente. Gli acquisti nello store non vengono rimborsati.",
+  "Buy now": "Acquista ora",
+  "Full route · Paphos ↔ Larnaca": "Percorso completo · Paphos ↔ Larnaca",
+  "Shared map styles and fonts require additional storage.":
+      "Gli stili di mappa e i caratteri condivisi richiedono spazio aggiuntivo.",
+  "Map tiles: ~{size}": "Tessere della mappa: ~{size}",
+  "Estimating map size…": "Stima delle dimensioni…",
+  "Map size varies by device": "Le dimensioni variano in base al dispositivo",
+  "Billed via App Store": "Pagamento via App Store",
+  "Billed via Google Play": "Pagamento via Google Play",
+
   "Already purchased?": "Hai già acquistato?",
   "Restore": "Ripristina",
   "Account options": "Opzioni account",
@@ -257,6 +293,18 @@ const itCommerceTranslations = <String, String>{
       "Account eliminato. Gli acquisti dello store non vengono rimborsati.",
 };
 const frCommerceTranslations = <String, String>{
+  "Account deletion requested. It will finish automatically. Store purchases are not refunded.":
+      "Suppression du compte demandée. Elle se terminera automatiquement. Les achats en boutique ne sont pas remboursés.",
+  "Buy now": "Acheter maintenant",
+  "Full route · Paphos ↔ Larnaca": "Parcours complet · Paphos ↔ Larnaca",
+  "Shared map styles and fonts require additional storage.":
+      "Les styles de carte et les polices partagés nécessitent du stockage supplémentaire.",
+  "Map tiles: ~{size}": "Tuiles de carte : ~{size}",
+  "Estimating map size…": "Estimation de la taille…",
+  "Map size varies by device": "La taille varie selon l’appareil",
+  "Billed via App Store": "Paiement via App Store",
+  "Billed via Google Play": "Paiement via Google Play",
+
   "Already purchased?": "Déjà acheté ?",
   "Restore": "Restaurer",
   "Account options": "Options du compte",

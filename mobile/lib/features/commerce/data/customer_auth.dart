@@ -12,13 +12,21 @@ class CustomerAccount {
   final String uid, email;
 }
 
+/// This credential cannot be retried; the user must request a new email link.
+class InvalidSignInLinkFailure extends CommerceFailure {
+  const InvalidSignInLinkFailure()
+    : super('This sign-in link is invalid or has expired. Request a new link.');
+}
+
 abstract interface class CustomerAuth {
   Future<CustomerAccount?> initialize();
   Future<void> sendLink(String email);
   bool acceptsLink(Uri uri);
   Future<CustomerAccount> completeLink(String email, Uri uri);
   Future<void> signOut();
-  Future<void> deleteAccount();
+
+  /// True when deletion has completed; false when accepted for background retry.
+  Future<bool> deleteAccount();
   Future<void> register();
 }
 
@@ -89,9 +97,7 @@ class FirebaseCustomerAuth implements CustomerAuth {
   @override
   Future<CustomerAccount> completeLink(String email, Uri uri) async {
     if (!acceptsLink(uri)) {
-      throw const CommerceFailure(
-        'This sign-in link is invalid or has expired. Request a new link.',
-      );
+      throw const InvalidSignInLinkFailure();
     }
     final current = _auth!.currentUser;
     final credential = EmailAuthProvider.credentialWithLink(
@@ -115,9 +121,7 @@ class FirebaseCustomerAuth implements CustomerAuth {
         'invalid-action-code',
         'invalid-credential',
       }.contains(error.code)) {
-        throw const CommerceFailure(
-          'This sign-in link is invalid or has expired. Request a new link.',
-        );
+        throw const InvalidSignInLinkFailure();
       }
       rethrow;
     }
@@ -142,13 +146,20 @@ class FirebaseCustomerAuth implements CustomerAuth {
   }
 
   @override
-  Future<void> deleteAccount() async {
+  Future<bool> deleteAccount() async {
     await _auth!.currentUser!.getIdToken(true);
+    bool deleted;
     try {
-      await FirebaseFunctions.instanceFor(
+      final result = await FirebaseFunctions.instanceFor(
         app: _app!,
         region: 'europe-west1',
-      ).httpsCallable('deleteCommerceAccount').call<void>();
+      ).httpsCallable('deleteCommerceAccount').call<Map<String, dynamic>>();
+      deleted = result.data['deleted'] == true;
+      if (!deleted && result.data['pending'] != true) {
+        throw const CommerceFailure(
+          'Unable to connect. Check your connection and try again.',
+        );
+      }
     } on FirebaseFunctionsException catch (error) {
       if (error.code == 'failed-precondition') {
         throw const CommerceFailure(
@@ -163,5 +174,6 @@ class FirebaseCustomerAuth implements CustomerAuth {
       rethrow;
     }
     await _auth!.signOut();
+    return deleted;
   }
 }

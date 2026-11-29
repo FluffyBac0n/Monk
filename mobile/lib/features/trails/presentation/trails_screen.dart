@@ -88,8 +88,6 @@ class TrailsScreen extends ConsumerWidget {
               child: Image.asset(
                 'assets/branding/eurotrex_wordmark.png',
                 key: const ValueKey('landing-eurotrex-wordmark'),
-                color: Colors.white,
-                colorBlendMode: BlendMode.srcIn,
                 width: 138,
                 fit: BoxFit.contain,
                 filterQuality: FilterQuality.high,

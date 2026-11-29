@@ -58,9 +58,9 @@ export function createCommerceService({db, authService, apiKey, webhookSecret,
       method, headers: {Authorization: `Bearer ${key}`, 'Content-Type': 'application/json'},
       signal: AbortSignal.timeout(15000),
     });
-    if (response.status === 404) return {subscriber: {}};
+    if (response.status === 404) return method === 'DELETE' ? {deleted: true} : {subscriber: {}};
     if (!response.ok) throw new Error('revenuecat-unavailable');
-    return method === 'DELETE' ? {} : response.json();
+    return method === 'DELETE' ? {deleted: false} : response.json();
   };
 
   // A lease plus fencing token prevents a slow, older refresh overwriting a
@@ -97,8 +97,12 @@ export function createCommerceService({db, authService, apiKey, webhookSecret,
 
   async function finishDeletion(uid) {
     const customer = await profile(uid).get();
-    if (!customer.exists || !customer.data().deleting) return;
-    await remote(uid, 'DELETE');
+    if (!customer.exists) return true;
+    if (!customer.data().deleting) return false;
+    // RevenueCat v1 DELETE 200 only queues deletion. Retain the durable job
+    // until a subsequent DELETE returns 404; GET would recreate the customer.
+    const result = await remote(uid, 'DELETE');
+    if (!result.deleted) return false;
     // Customer identities are separate from anonymous incident-report owners.
     const batch = db.batch();
     batch.delete(db.doc(`commerceAccess/${uid}`));
@@ -107,6 +111,7 @@ export function createCommerceService({db, authService, apiKey, webhookSecret,
     try { await authService.deleteUser(uid); }
     catch (error) { if (error.code !== 'auth/user-not-found') throw error; }
     await profile(uid).delete();
+    return true;
   }
 
   return {
@@ -133,8 +138,8 @@ export function createCommerceService({db, authService, apiKey, webhookSecret,
       const customer = await profile(uid).get();
       if (!customer.exists) throw new HttpsError('not-found', 'No purchase account found.');
       await profile(uid).set({deleting: true, deletionRequestedAt: Timestamp.fromMillis(now())}, {merge: true});
-      await finishDeletion(uid);
-      return {deleted: true};
+      const deleted = await finishDeletion(uid);
+      return {deleted, pending: !deleted};
     },
     async webhook(req, res) {
       if (req.method !== 'POST') return res.status(405).end();

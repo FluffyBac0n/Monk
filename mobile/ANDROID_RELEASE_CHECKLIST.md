@@ -1,5 +1,29 @@
 # Android Release Checklist
 
+## Billing-enabled internal testing artifact — 27 November 2026
+
+- Prepared **1.0.0 (5)**, package `com.eurotrex.e4`, using a build override.
+  The user's Play Console screenshot confirmed active build 4; other tracks
+  and draft version codes were not independently inspected.
+- Upload file: `build/releases/1.0.0+5/EuroTrex-1.0.0+5.aab`.
+- Configured the supplied Google Play public RevenueCat SDK key in ignored
+  `commerce.local.json`. This artifact enables commerce and sandbox purchases
+  for **Internal testing only**. Google Play product setup remains pending.
+- Final bundle includes `com.android.vending.BILLING` and the configured
+  Android public key in all app ABIs. The archived build 4 lacks billing permission.
+- Bundletool validation, existing upload-certificate match, non-debuggable
+  manifest, all required ABIs, 16 KB alignment, and absence of configured
+  simulator credentials passed. Release attestation remains Play Integrity.
+- Current QA evidence: 318 shared tests and 14 Android native commerce/map
+  tests passed; the subsequent homepage arrow fix passed its affected test
+  and analysis. An additional 16 attestation/purchase-controller tests passed
+  while preparing this bundle. Actual Google Play checkout remains untested.
+- Retained validation, billing checks, checksum, mapping, release notes and a
+  non-secret build configuration summary beside the bundle.
+- **Not uploaded.** Ready for the user's manual Internal testing upload.
+  Confirm version code 5 is unused before upload. Complete product linking,
+  license tester configuration and Play-installed device testing afterward.
+
 ## Internal testing artifact — 22 November 2026
 
 - Signed and verified candidate: **1.0.0 (4)**, package `com.eurotrex.e4`.

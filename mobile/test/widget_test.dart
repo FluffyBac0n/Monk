@@ -679,7 +679,8 @@ void main() {
       find.byKey(const ValueKey('trail-card-kind-cyprus-e4')),
       findsNothing,
     );
-    expect(tester.widget<Image>(landingWordmark).color, Colors.white);
+    // Keep the original white/gold/green artwork, without a monochrome tint.
+    expect(tester.widget<Image>(landingWordmark).color, isNull);
     final trailDataStatus = find.byKey(
       const ValueKey('trail-data-status-badge-cyprus-e4'),
     );

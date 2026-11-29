@@ -61,13 +61,20 @@ class FakeCustomerAuth implements CustomerAuth {
   CustomerAccount? current;
   int sends = 0, registrations = 0;
   bool refuseDelete = false;
+  bool deletionPending = false;
+  Exception? linkFailure;
+  Completer<CustomerAccount>? linkCompletion;
   @override
   Future<CustomerAccount?> initialize() async => current;
   @override
   bool acceptsLink(Uri uri) => uri.host == 'eurotrex.firebaseapp.com';
   @override
-  Future<CustomerAccount> completeLink(String email, Uri uri) async =>
-      current = CustomerAccount('customer-$email', email);
+  Future<CustomerAccount> completeLink(String email, Uri uri) async {
+    if (linkCompletion != null) return current = await linkCompletion!.future;
+    if (linkFailure != null) throw linkFailure!;
+    return current = CustomerAccount('customer-$email', email);
+  }
+
   @override
   Future<void> sendLink(String email) async {
     sends++;
@@ -84,13 +91,14 @@ class FakeCustomerAuth implements CustomerAuth {
   }
 
   @override
-  Future<void> deleteAccount() async {
+  Future<bool> deleteAccount() async {
     if (refuseDelete) {
       throw const CommerceFailure(
         'Open a fresh email link before deleting your account.',
       );
     }
     current = null;
+    return !deletionPending;
   }
 }
 
@@ -243,6 +251,53 @@ void main() {
     },
   );
   test(
+    'invalid link returns to sending a replacement and preserves email',
+    () async {
+      savedEmail = 'hiker@example.test';
+      await controller.start();
+      controller.receiveLink(link);
+      auth.linkFailure = const InvalidSignInLinkFailure();
+      expect(await controller.completeLink('hiker@example.test'), isFalse);
+      expect(controller.pendingLink, isNull);
+      expect(controller.pendingEmail, 'hiker@example.test');
+      expect(savedEmail, 'hiker@example.test');
+      expect(controller.account, isNull);
+      expect(await controller.sendLink('hiker@example.test'), isTrue);
+      expect(auth.sends, 1);
+      auth.linkFailure = null;
+      controller.receiveLink(link.replace(query: 'test=replacement'));
+      expect(await controller.completeLink('hiker@example.test'), isTrue);
+      expect(controller.account?.email, 'hiker@example.test');
+      expect(savedEmail, isNull);
+    },
+  );
+
+  test('transient sign-in failure retains the link for retry', () async {
+    await controller.start();
+    controller.receiveLink(link);
+    auth.linkFailure = Exception('network unavailable');
+    expect(await controller.completeLink('hiker@example.test'), isFalse);
+    expect(controller.pendingLink, link);
+    auth.linkFailure = null;
+    expect(await controller.completeLink('hiker@example.test'), isTrue);
+  });
+
+  test(
+    'a failing old sign-in attempt does not discard a newly received link',
+    () async {
+      await controller.start();
+      controller.receiveLink(link);
+      auth.linkCompletion = Completer<CustomerAccount>();
+      final attempt = controller.completeLink('hiker@example.test');
+      final replacement = link.replace(query: 'test=replacement');
+      controller.receiveLink(replacement);
+      auth.linkCompletion!.completeError(const InvalidSignInLinkFailure());
+      expect(await attempt, isFalse);
+      expect(controller.pendingLink, replacement);
+    },
+  );
+
+  test(
     'fresh-auth rejection preserves account and ownership for retry',
     () async {
       auth.current = const CustomerAccount('customer', 'hiker@example.test');
@@ -256,6 +311,25 @@ void main() {
       expect(await controller.deleteAccount(), isTrue);
       expect(controller.account, isNull);
       expect(controller.owns('cyprus-e4'), isFalse);
+      expect(
+        controller.message,
+        'Account deleted. Store purchases are not refunded.',
+      );
     },
   );
+
+  test('queued deletion signs out without claiming completion', () async {
+    auth.current = const CustomerAccount('customer', 'hiker@example.test');
+    purchases.ownership['customer'] = {'trail_cyprus_e4'};
+    await controller.start();
+    auth.deletionPending = true;
+    expect(await controller.deleteAccount(), isTrue);
+    expect(controller.account, isNull);
+    expect(auth.current, isNull);
+    expect(controller.owns('cyprus-e4'), isFalse);
+    expect(
+      controller.message,
+      'Account deletion requested. It will finish automatically. Store purchases are not refunded.',
+    );
+  });
 }

@@ -114,23 +114,14 @@ class OfflineMapRepository {
 
     await _tileStore!.loadTileRegion(
       regionId,
-      TileRegionLoadOptions(
-        geometry: buildOfflineCorridorGeometry(points),
-        descriptorsOptions: [
-          TilesetDescriptorOptions(
-            styleURI: cyprusE4OfflineStyleUri,
-            minZoom: 6,
-            maxZoom: 15,
-          ),
-        ],
+      offlineTileRegionOptions(
+        points,
         metadata: {
           'trailId': trailId,
           'version': 1,
           'coverage': 'route-corridor',
           _downloadedAtMetadataKey: downloadedAt,
         },
-        acceptExpired: true,
-        networkRestriction: NetworkRestriction.NONE,
       ),
       (progress) {
         final fraction = progress.requiredResourceCount == 0
@@ -159,6 +150,24 @@ class OfflineMapRepository {
     }
   }
 }
+
+// Shared route-corridor download configuration.
+TileRegionLoadOptions offlineTileRegionOptions(
+  List<RoutePoint> points, {
+  Map<String, Object>? metadata,
+}) => TileRegionLoadOptions(
+  geometry: buildOfflineCorridorGeometry(points),
+  descriptorsOptions: [
+    TilesetDescriptorOptions(
+      styleURI: cyprusE4OfflineStyleUri,
+      minZoom: 6,
+      maxZoom: 15,
+    ),
+  ],
+  metadata: metadata,
+  acceptExpired: true,
+  networkRestriction: NetworkRestriction.NONE,
+);
 
 DateTime? parseOfflineMapDownloadedAt(Object? value) {
   if (value is String) return DateTime.tryParse(value)?.toUtc();
