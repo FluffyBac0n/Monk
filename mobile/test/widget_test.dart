@@ -1,3 +1,4 @@
+import 'package:eurotrex/features/trails/presentation/selected_trail.dart';
 import 'dart:async';
 
 import 'package:fl_chart/fl_chart.dart';
@@ -598,6 +599,111 @@ void main() {
     },
   );
 
+  testWidgets(
+    'Germany card follows Cyprus and opens the German trail on a small screen',
+    (tester) async {
+      tester.view.physicalSize = const Size(375, 667);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            legalConsentProvider.overrideWith(
+              _AcceptedLegalConsentController.new,
+            ),
+            appDatabaseProvider.overrideWithValue(_FakeAppDatabase()),
+            stagesProvider.overrideWith(_FakeStagesController.new),
+            offlineMapProvider.overrideWith(_FakeOfflineMapController.new),
+          ],
+          child: const EuroTrexApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final cyprus = find.byKey(const ValueKey('trail-card-surface-cyprus-e4'));
+      final germany = find.byKey(
+        const ValueKey('trail-card-surface-germany-e4'),
+      );
+      expect(
+        tester.getTopLeft(cyprus).dy,
+        lessThan(tester.getTopLeft(germany).dy),
+      );
+      final button = find.byKey(
+        const ValueKey('explore-trail-button-germany-e4'),
+      );
+      await tester.ensureVisible(button);
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<Image>(
+              find.byKey(const ValueKey('trail-card-watermark-germany-e4')),
+            )
+            .image,
+        const AssetImage('assets/branding/germany_e4_alps.jpg'),
+      );
+      expect(tester.takeException(), isNull);
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(find.text('Germany-E4'), findsOneWidget);
+      expect(find.text('Cyprus-E4'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'trail cards keep cached totals and status when another trail is selected',
+    (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            appDatabaseProvider.overrideWithValue(_TrailCardCacheDatabase()),
+            legalConsentProvider.overrideWith(
+              _AcceptedLegalConsentController.new,
+            ),
+          ],
+          child: const MaterialApp(home: TrailsScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(TrailsScreen)),
+      );
+      for (final selected in ['germany-e4', 'cyprus-e4', 'germany-e4']) {
+        container.read(selectedTrailIdProvider.notifier).select(selected);
+        await tester.pumpAndSettle();
+        final cyprus = find.byKey(
+          const ValueKey('trail-card-surface-cyprus-e4'),
+        );
+        expect(
+          find.descendant(of: cyprus, matching: find.text('OFFLINE TRAIL')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: cyprus, matching: find.text('100 m')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: cyprus, matching: find.text('70 m')),
+          findsOneWidget,
+        );
+        final stat = find.byKey(
+          const ValueKey('trail-card-distance-stat-cyprus-e4'),
+        );
+        final hiker = find.descendant(
+          of: stat,
+          matching: find.byIcon(Icons.hiking_rounded),
+        );
+        final distance = find.descendant(of: stat, matching: find.byType(Text));
+        expect(
+          tester.getCenter(hiker).dy,
+          closeTo(tester.getCenter(distance).dy, .1),
+        );
+        expect(tester.widget<Icon>(hiker).size, 15);
+        expect(tester.takeException(), isNull);
+      }
+    },
+  );
+
   testWidgets('shows landing trail cards and opens Cyprus-E4', (tester) async {
     final lodgingRepository = _TrailPreloadLodgingRepository();
     await tester.pumpWidget(
@@ -726,10 +832,7 @@ void main() {
       findsOneWidget,
     );
     final routeText = find.byKey(const ValueKey('trail-card-route-cyprus-e4'));
-    expect(
-      tester.widget<Text>(routeText).semanticsLabel,
-      'Paphos ↔ Larnaca',
-    );
+    expect(tester.widget<Text>(routeText).semanticsLabel, 'Paphos ↔ Larnaca');
     expect(
       find.descendant(of: routeText, matching: find.byType(CustomPaint)),
       findsOneWidget,
@@ -812,7 +915,13 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('TRAIL DATA NOT DOWNLOADED'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: cyprusCard,
+        matching: find.text('TRAIL DATA NOT DOWNLOADED'),
+      ),
+      findsOneWidget,
+    );
     expect(
       tester
           .widget<Padding>(
@@ -5142,4 +5251,17 @@ class _EmptyLodgingStagesController extends StagesController {
       services: {},
     ),
   ];
+}
+
+class _TrailCardCacheDatabase extends _FakeAppDatabase {
+  @override
+  Future<List<TrailStage>> readStages(String id) async => [];
+  @override
+  Future<List<RoutePoint>> readRoutePoints(String id) async => [];
+  @override
+  Future<TrailCacheSummary> readTrailCacheSummary(String id) async => (
+    isOffline: true,
+    elevationUpM: id == 'cyprus-e4' ? 100.0 : 200.0,
+    elevationDownM: id == 'cyprus-e4' ? 70.0 : 150.0,
+  );
 }

@@ -294,7 +294,7 @@ class MapScreen extends ConsumerWidget {
             const SizedBox(height: 2),
             Text(
               key: const ValueKey('map-route-direction'),
-              '${l10n.t('Cyprus-E4').toUpperCase()} · ${l10n.routeDirection(direction.isReversed ? l10n.larnakaAirport : l10n.pafosAirport, direction.isReversed ? l10n.pafosAirport : l10n.larnakaAirport).toUpperCase()}',
+              '${l10n.t(ref.watch(selectedTrailProvider).name).toUpperCase()} · ${l10n.routeDirection(l10n.t(trailEndpoints(ref).start), l10n.t(trailEndpoints(ref).end)).toUpperCase()}',
               maxLines: 2,
               softWrap: true,
               overflow: TextOverflow.visible,
@@ -2721,7 +2721,7 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
                           child: Text(
                             _locationTrackingActive
                                 ? _gpsStatusText(context)
-                                : '${context.l10n.t('Cyprus-E4')} · ${widget.formatter.distance(widget.points.last.distanceKm, decimals: 0)}',
+                                : '${context.l10n.t(ref.watch(selectedTrailProvider).name)} · ${widget.formatter.distance(widget.points.last.distanceKm, decimals: 0)}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
@@ -2779,6 +2779,7 @@ class _RouteMapState extends ConsumerState<_RouteMap> {
             ),
             if (_selectedStageIndex case final stageIndex?)
               MapStageInfoSheet(
+                trailName: ref.watch(selectedTrailProvider).name,
                 key: ValueKey(
                   'map-stage-info-sheet-${widget.stages[stageIndex].id}-'
                   '$_stageSheetGeneration',
@@ -3821,9 +3822,11 @@ class MapStageInfoSheet extends StatefulWidget {
     this.detours = const [],
     this.directions,
     this.route,
+    this.trailName = 'Cyprus-E4',
     super.key,
   });
 
+  final String trailName;
   final Widget? directions;
   final PoiDirections? route;
   final TrailStage stage;
@@ -3877,7 +3880,7 @@ class _MapStageInfoSheetState extends State<MapStageInfoSheet> {
         key: const ValueKey('map-stage-info-sheet'),
         title: stage.name,
         subtitle:
-            '${l10n.t('Cyprus-E4').toUpperCase()} · ${(endpointLabel ?? l10n.stage(stage.sequence)).toUpperCase()} · ${widget.stageIndex + 1}/${widget.stages.length}',
+            '${l10n.t(widget.trailName).toUpperCase()} · ${(endpointLabel ?? l10n.stage(stage.sequence)).toUpperCase()} · ${widget.stageIndex + 1}/${widget.stages.length}',
         icon: Icons.place_rounded,
         accentColor: EurotrexPalette.blue,
         leading: const StagePinIcon(),
@@ -3974,7 +3977,7 @@ class _MapStageInfoSheetState extends State<MapStageInfoSheet> {
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
-                                    '${l10n.t('Cyprus-E4').toUpperCase()} · ${(endpointLabel ?? l10n.stage(stage.sequence)).toUpperCase()} · ${widget.stageIndex + 1}/${widget.stages.length}',
+                                    '${l10n.t(widget.trailName).toUpperCase()} · ${(endpointLabel ?? l10n.stage(stage.sequence)).toUpperCase()} · ${widget.stageIndex + 1}/${widget.stages.length}',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(

@@ -9,7 +9,7 @@ from .importer import DEFAULT_WORKBOOK_PATH, run_import
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Import Cyprus E4 workbook data into Firestore.")
+    parser = argparse.ArgumentParser(description="Import E-path workbook data into Firestore.")
     parser.add_argument(
         "--workbook",
         type=Path,
@@ -18,8 +18,8 @@ def main() -> None:
     )
     parser.add_argument(
         "--trail-id",
-        default=os.getenv("EUROTREX_TRAIL_ID", "cyprus-e4"),
-        help="Firestore trail document ID.",
+        default=os.getenv("EUROTREX_TRAIL_ID") or None,
+        help="Override the Firestore trail document ID (otherwise inferred from the filename).",
     )
     parser.add_argument("--chunk-size", type=int, default=500, help="Route points per chunk.")
     parser.add_argument("--route-version", type=int, default=1, help="Route data version.")

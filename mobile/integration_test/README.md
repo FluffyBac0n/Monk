@@ -12,6 +12,25 @@ restoration, entitlement delivery, or cross-platform access. Without the explici
 opt-in, this test is skipped. Actual sandbox purchases still require store setup
 and a sandbox tester.
 
+## Germany / Cyprus live-data smoke test
+
+`multi_trail_smoke_test.dart` reads the imported public trails from the live
+Firebase project and caches them on a disposable simulator. It makes no Firebase
+writes and does not purchase anything. It verifies both datasets, stage ordering,
+Germany's card and native map, then switches back to Cyprus. The expected counts
+refer to the November 2026 workbook imports; update them after deliberate data
+replacements.
+
+```sh
+flutter test integration_test/multi_trail_smoke_test.dart -d <disposable-device-id> \
+  --dart-define-from-file=env.local.json \
+  --dart-define-from-file=firebase-debug.local.json \
+  --dart-define=MULTI_TRAIL_LIVE_SMOKE=true
+```
+
+Without the explicit opt-in, this test is skipped. Use a disposable device because
+the integration runner can uninstall the app and changes its local cache.
+
 Run POI directions checks from `mobile/`, with the local environment file:
 
 ```sh

@@ -29,6 +29,58 @@ void main() {
   });
 
   test(
+    'trail card summaries remain independent and detect offline-data removal',
+    () async {
+      final db = AppDatabase();
+      addTearDown((await db.database).close);
+      expect(await db.readTrailCacheSummary('cyprus-e4'), (
+        isOffline: false,
+        elevationUpM: null,
+        elevationDownM: null,
+      ));
+      for (final (id, up, down) in [
+        ('cyprus-e4', 100.0, 70.0),
+        ('germany-e4', 200.0, 150.0),
+      ]) {
+        await db.replaceStages(id, [
+          TrailStage(
+            id: 'stage',
+            sequence: 1,
+            name: 'Stage',
+            services: const {},
+            elevationUpM: up,
+            elevationDownM: down,
+          ),
+        ]);
+        expect((await db.readTrailCacheSummary(id)).isOffline, isFalse);
+        await db.replaceRoutePoints(id, const [
+          RoutePoint(
+            pointIndex: 0,
+            lat: 47,
+            lng: 12,
+            altitudeM: 0,
+            distanceKm: 0,
+            reverseDistanceKm: 0,
+          ),
+        ]);
+      }
+      expect(await db.readTrailCacheSummary('cyprus-e4'), (
+        isOffline: true,
+        elevationUpM: 100.0,
+        elevationDownM: 70.0,
+      ));
+      expect(await db.readTrailCacheSummary('germany-e4'), (
+        isOffline: true,
+        elevationUpM: 200.0,
+        elevationDownM: 150.0,
+      ));
+      await db.deleteTrailData('germany-e4');
+      expect((await db.readTrailCacheSummary('germany-e4')).isOffline, isFalse);
+      expect((await db.readTrailCacheSummary('cyprus-e4')).isOffline, isTrue);
+    },
+  );
+
+  test(
     'persists settings and replaces only the requested trail data',
     () async {
       final appDatabase = AppDatabase();

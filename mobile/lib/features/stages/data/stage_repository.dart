@@ -34,9 +34,11 @@ class StageRepository {
         .collection('stages')
         .orderBy('sequence', descending: true)
         .get();
-    final stages = snapshot.docs
-        .map((doc) => TrailStage.fromFirestore(doc.id, doc.data()))
-        .toList(growable: false);
+    final stages = stagesInRouteOrder(
+      snapshot.docs
+          .map((doc) => TrailStage.fromFirestore(doc.id, doc.data()))
+          .toList(growable: false),
+    );
     await _database.replaceStages(trailId, stages);
     return stages;
   }

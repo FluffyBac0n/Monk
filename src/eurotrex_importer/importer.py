@@ -9,13 +9,13 @@ from .validator import build_validation_report, write_validation_report
 from .workbook import build_import_payload
 
 
-DEFAULT_WORKBOOK_PATH = Path("data/Cyprus_E4_Data_v4 - Cleaned-nopass.xlsx")
+DEFAULT_WORKBOOK_PATH = Path("data/Cyprus_E4_Data_v4 - Cleaned.xlsx")
 
 
 def run_import(
     *,
     workbook_path: Path = DEFAULT_WORKBOOK_PATH,
-    trail_id: str = "cyprus-e4",
+    trail_id: str | None = None,
     route_chunk_size: int = 500,
     route_version: int = 1,
     dry_run: bool = True,
@@ -49,6 +49,8 @@ def run_import(
 
     summary = {
         "trailId": payload.trailId,
+        "trailName": payload.trail["name"],
+        "country": payload.trail["country"],
         "stageCount": len(payload.stages),
         "lodgingCount": len(payload.lodgings),
         "excursionCount": len(payload.excursions),

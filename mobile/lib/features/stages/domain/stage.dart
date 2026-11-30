@@ -50,3 +50,28 @@ bool? stageIsOnTrail(TrailStage stage) {
   }
   return distanceKm < stageOnTrailThresholdKm;
 }
+
+/// Workbook stage numbers may run in either direction. Geometry distance defines
+/// forward travel; sequence remains a stable tie breaker for off-trail stops.
+List<TrailStage> stagesInRouteOrder(Iterable<TrailStage> stages) {
+  final numbered = stages.toList()
+    ..sort((a, b) => a.sequence.compareTo(b.sequence));
+  final withDistance = numbered
+      .where((s) => s.accumulatedDistanceKm != null)
+      .toList();
+  final ascendingNumbers =
+      withDistance.length >= 2 &&
+      withDistance.first.accumulatedDistanceKm! <
+          withDistance.last.accumulatedDistanceKm!;
+  return numbered..sort((a, b) {
+    final left = a.accumulatedDistanceKm;
+    final right = b.accumulatedDistanceKm;
+    if (left != null && right != null) {
+      final compared = left.compareTo(right);
+      if (compared != 0) return compared;
+    }
+    return ascendingNumbers
+        ? a.sequence.compareTo(b.sequence)
+        : b.sequence.compareTo(a.sequence);
+  });
+}

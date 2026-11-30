@@ -1,6 +1,6 @@
 # EuroTrex Firestore Importer
 
-Python project for reading the Cyprus E4 workbook, normalizing trail data, and writing it to Firestore with deterministic document IDs.
+Python project for reading E-path workbooks, normalizing trail data, and writing it to Firestore with deterministic document IDs.
 
 The project is designed to run locally first, while keeping the import logic separated so it can later be wrapped by a Firebase/Google Cloud Function.
 
@@ -51,7 +51,19 @@ eurotrex-import
 The default workbook path is:
 
 ```text
-data/Cyprus_E4_Data_v4 - Cleaned-nopass.xlsx
+data/Cyprus_E4_Data_v4 - Cleaned.xlsx
+```
+
+Each workbook must use the sheet name `STAGES`. Name files using
+`<Country>_<E-path>_Data_<version>.xlsx` (cleanup suffixes are allowed), for example
+`Germany_E4_Data_v1 - Cleaned.xlsx`. The importer derives `Germany E4`, country
+`Germany`, and document ID `germany-e4` from that filename. Multiword countries
+can use spaces or underscores. Unrecognised filenames are rejected rather than
+defaulting to Cyprus. `--trail-id` or an exported `EUROTREX_TRAIL_ID` overrides only
+the document ID; leave these unset to infer it from the filename.
+
+```bash
+eurotrex-import --workbook 'data/Germany_E4_Data_v1 - Cleaned.xlsx' --validate
 ```
 
 ## Firestore Import
@@ -82,7 +94,7 @@ If rows were removed or their IDs changed, use `--prune` to remove stale generat
 documents after the new data has been written successfully:
 
 ```bash
-eurotrex-import --workbook /absolute/path/new-workbook.xlsx --commit --prune
+eurotrex-import --workbook '/absolute/path/Germany_E4_Data_v2.xlsx' --commit --prune
 ```
 
 Pruning automatically validates the workbook and refuses to run when validation

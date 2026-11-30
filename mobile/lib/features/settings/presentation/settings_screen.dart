@@ -37,7 +37,6 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(appSettingsProvider);
     final l10n = context.l10n;
-    final direction = ref.watch(trailDirectionProvider);
     return Scaffold(
       backgroundColor: _sand,
       appBar: EurotrexChromeTheme.appBar(
@@ -147,8 +146,8 @@ class SettingsScreen extends ConsumerWidget {
                       child: Semantics(
                         key: const ValueKey('settings-trail-direction-label'),
                         label: l10n.routeDirection(
-                          l10n.t(direction.startName),
-                          l10n.t(direction.endName),
+                          l10n.t(trailEndpoints(ref).start),
+                          l10n.t(trailEndpoints(ref).end),
                         ),
                         excludeSemantics: true,
                         child: Column(
@@ -157,7 +156,7 @@ class SettingsScreen extends ConsumerWidget {
                             _DirectionEndpoint(
                               icon: Icons.trip_origin_rounded,
                               label: l10n.t('Start'),
-                              name: l10n.t(direction.startName),
+                              name: l10n.t(trailEndpoints(ref).start),
                             ),
                             Padding(
                               padding: const EdgeInsets.only(
@@ -179,7 +178,7 @@ class SettingsScreen extends ConsumerWidget {
                             _DirectionEndpoint(
                               icon: Icons.flag_rounded,
                               label: l10n.t('Finish'),
-                              name: l10n.t(direction.endName),
+                              name: l10n.t(trailEndpoints(ref).end),
                             ),
                           ],
                         ),
@@ -546,7 +545,7 @@ class _OfflineAccessSetting extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            l10n.t('Cyprus-E4'),
+            l10n.t(ref.watch(selectedTrailProvider).name),
             style: Theme.of(
               context,
             ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900),

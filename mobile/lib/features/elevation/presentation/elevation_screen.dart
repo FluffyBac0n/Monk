@@ -1,3 +1,4 @@
+import '../../trails/presentation/selected_trail.dart';
 import '../../../core/performance/last_value_cache.dart';
 import 'dart:async';
 import 'dart:math' as math;
@@ -205,7 +206,7 @@ class _ElevationScreenState extends ConsumerState<ElevationScreen> {
               style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
             ),
             Text(
-              '${l10n.t('Cyprus-E4').toUpperCase()} · ${l10n.routeDirection(direction.isReversed ? l10n.larnakaAirport : l10n.pafosAirport, direction.isReversed ? l10n.pafosAirport : l10n.larnakaAirport).toUpperCase()}',
+              '${l10n.t(ref.watch(selectedTrailProvider).name).toUpperCase()} · ${l10n.routeDirection(l10n.t(trailEndpoints(ref).start), l10n.t(trailEndpoints(ref).end)).toUpperCase()}',
               style: const TextStyle(
                 fontSize: 9,
                 color: Colors.white60,

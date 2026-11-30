@@ -1,4 +1,5 @@
 import 'selected_trail.dart';
+import 'trail_cache_summary.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -132,40 +133,68 @@ class TrailsScreen extends ConsumerWidget {
                 for (final trail
                     in (ref.watch(publishedTrailsProvider).value ??
                         availableTrails))
-                  _TrailCard(
-                    trail: trail,
-                    formatter: formatter,
-                    elevationUpM: trail.id == ref.watch(selectedTrailIdProvider)
-                        ? stageElevationUp ?? elevationTotals?.ascentM
-                        : null,
-                    elevationDownM:
-                        trail.id == ref.watch(selectedTrailIdProvider)
-                        ? stageElevationDown ?? elevationTotals?.descentM
-                        : null,
-                    isOffline:
-                        trail.id == ref.watch(selectedTrailIdProvider) &&
-                        trailDataReady,
-                    isEnabled: canExploreTrails,
-                    onExplore: () {
-                      ref
-                          .read(selectedTrailIdProvider.notifier)
-                          .select(trail.id);
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          settings: const RouteSettings(
-                            name: StagesScreen.routeName,
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: _TrailCard(
+                      trail: trail,
+                      formatter: formatter,
+                      elevationUpM:
+                          trail.id == ref.watch(selectedTrailIdProvider)
+                          ? stageElevationUp ??
+                                elevationTotals?.ascentM ??
+                                ref
+                                    .watch(trailCacheSummaryProvider(trail.id))
+                                    .value
+                                    ?.elevationUpM ??
+                                trail.elevationUpM
+                          : ref
+                                    .watch(trailCacheSummaryProvider(trail.id))
+                                    .value
+                                    ?.elevationUpM ??
+                                trail.elevationUpM,
+                      elevationDownM:
+                          trail.id == ref.watch(selectedTrailIdProvider)
+                          ? stageElevationDown ??
+                                elevationTotals?.descentM ??
+                                ref
+                                    .watch(trailCacheSummaryProvider(trail.id))
+                                    .value
+                                    ?.elevationDownM ??
+                                trail.elevationDownM
+                          : ref
+                                    .watch(trailCacheSummaryProvider(trail.id))
+                                    .value
+                                    ?.elevationDownM ??
+                                trail.elevationDownM,
+                      isOffline:
+                          (ref
+                                  .watch(trailCacheSummaryProvider(trail.id))
+                                  .value
+                                  ?.isOffline ??
+                              false) ||
+                          (trail.id == ref.watch(selectedTrailIdProvider) &&
+                              trailDataReady),
+                      isEnabled: canExploreTrails,
+                      onExplore: () {
+                        ref
+                            .read(selectedTrailIdProvider.notifier)
+                            .select(trail.id);
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            settings: const RouteSettings(
+                              name: StagesScreen.routeName,
+                            ),
+                            builder: (_) => const StagesScreen(),
                           ),
-                          builder: (_) => const StagesScreen(),
-                        ),
-                      );
-                      WidgetsBinding.instance.addPostFrameCallback((_) {
-                        if (context.mounted) {
-                          ref.read(lodgingsForTrailProvider);
-                        }
-                      });
-                    },
+                        );
+                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                          if (context.mounted) {
+                            ref.read(lodgingsForTrailProvider);
+                          }
+                        });
+                      },
+                    ),
                   ),
-                const SizedBox(height: 16),
                 if (!(ref.watch(publishedTrailsProvider).value ?? []).any(
                   (t) => t.id == 'crete-e4',
                 ))
@@ -284,7 +313,7 @@ class _TrailCard extends StatelessWidget {
         color: Colors.white,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(22),
-          side: trail.id == 'cyprus-e4'
+          side: trail.heroAsset != null
               ? BorderSide(
                   color: EurotrexPalette.navy.withValues(alpha: 0.28),
                   width: 1.25,
@@ -301,7 +330,7 @@ class _TrailCard extends StatelessWidget {
               Container(
                 key: ValueKey('trail-card-header-${trail.id}'),
                 width: double.infinity,
-                constraints: trail.id == 'cyprus-e4'
+                constraints: trail.heroAsset != null
                     ? const BoxConstraints(minHeight: 150)
                     : null,
                 decoration: const BoxDecoration(
@@ -313,15 +342,13 @@ class _TrailCard extends StatelessWidget {
                 ),
                 child: Stack(
                   children: [
-                    if (trail.id == 'cyprus-e4')
+                    if (trail.heroAsset != null)
                       Positioned.fill(
                         child: IgnorePointer(
                           child: ExcludeSemantics(
                             child: Image.asset(
-                              'assets/branding/cyprus_e4_forest.jpg',
-                              key: const ValueKey(
-                                'trail-card-watermark-cyprus-e4',
-                              ),
+                              trail.heroAsset!,
+                              key: ValueKey('trail-card-watermark-${trail.id}'),
                               fit: BoxFit.cover,
                               alignment: Alignment.center,
                               filterQuality: FilterQuality.medium,
@@ -329,12 +356,12 @@ class _TrailCard extends StatelessWidget {
                           ),
                         ),
                       ),
-                    if (trail.id == 'cyprus-e4')
-                      const Positioned.fill(
+                    if (trail.heroAsset != null)
+                      Positioned.fill(
                         child: IgnorePointer(
                           child: DecoratedBox(
                             key: ValueKey(
-                              'trail-card-watermark-fade-cyprus-e4',
+                              'trail-card-watermark-fade-${trail.id}',
                             ),
                             decoration: BoxDecoration(
                               gradient: LinearGradient(
@@ -630,7 +657,17 @@ class _TrailStat extends StatelessWidget {
     child: Row(
       children: [
         if (icon != null) ...[
-          Icon(icon, size: 17, color: EurotrexPalette.navy),
+          SizedBox(
+            width: 18,
+            height: 20,
+            child: Center(
+              child: Icon(
+                icon,
+                size: icon == Icons.hiking_rounded ? 15 : 17,
+                color: EurotrexPalette.navy,
+              ),
+            ),
+          ),
           const SizedBox(width: 3),
         ],
         Flexible(
@@ -639,7 +676,7 @@ class _TrailStat extends StatelessWidget {
             style: const TextStyle(
               fontWeight: FontWeight.w900,
               fontSize: 15,
-              height: 1.1,
+              height: 1.2,
             ),
           ),
         ),

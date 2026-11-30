@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import re
 
 from openpyxl import load_workbook
 from openpyxl.worksheet.worksheet import Worksheet
@@ -39,20 +40,37 @@ from .utils import (
 )
 
 
-STAGES_SHEET = "E4 Cyprus STAGES"
+STAGES_SHEET = "STAGES"
 LODGING_SHEET = "LODGING"
 ROUTE_SHEET = "Map & Elevation"
 EXCURSIONS_SHEET = "Excursions"
 DETOURS_SHEET = "Detours"
 
 
+def trail_identity_from_filename(workbook_path: Path) -> tuple[str, str, str]:
+    """Read <Country>_<E-path>[_Data...] without using version/cleanup suffixes."""
+    title = re.sub(r"[_\s-]+", " ", workbook_path.stem).strip()
+    match = re.fullmatch(r"(.+?)\s+(E[1-9]\d*)(?:\s+Data(?:\s+.*)?)?", title, re.IGNORECASE)
+    if not match or not any(char.isalpha() for char in match[1]):
+        raise ValueError(
+            f"Cannot determine trail name/country from filename {workbook_path.name!r}. "
+            "Use '<Country>_<E-path>_Data_<version>.xlsx', "
+            "for example 'Germany_E4_Data_v1 - Cleaned.xlsx'."
+        )
+    country = match[1].title()
+    name = f"{country} {match[2].upper()}"
+    return slugify(name), name, country
+
+
 def build_import_payload(
     workbook_path: Path,
     *,
-    trail_id: str = "cyprus-e4",
+    trail_id: str | None = None,
     route_chunk_size: int = 500,
     route_version: int = 1,
 ) -> ImportPayload:
+    inferred_id, trail_name, country = trail_identity_from_filename(workbook_path)
+    trail_id = trail_id or inferred_id
     workbook_values = load_workbook(workbook_path, data_only=True, read_only=True)
 
     stages = parse_stages(workbook_values[STAGES_SHEET])
@@ -95,14 +113,17 @@ def build_import_payload(
 
     trail = {
         "id": trail_id,
-        "name": "Cyprus E4",
-        "country": "Cyprus",
+        "name": trail_name,
+        "country": country,
         "stageCount": len(stages),
         "lodgingCount": len(lodgings),
         "excursionCount": len(excursions),
         "detourCount": len(detours),
         "routePointCount": route_metadata.pointCount,
         "totalDistanceKm": route_metadata.totalDistanceKm,
+        "maxAltitudeM": route_metadata.maxAltitudeM,
+        "elevationUpM": sum(stage.elevationUpM or 0 for stage in stages),
+        "elevationDownM": sum(stage.elevationDownM or 0 for stage in stages),
         "startStageId": stages[0].id if stages else None,
         "startStageName": stages[0].name if stages else None,
         "endStageId": stages[-1].id if stages else None,

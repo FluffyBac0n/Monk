@@ -1457,13 +1457,13 @@ class _StageBottomAction extends StatelessWidget {
   }
 }
 
-class _TrailAppBar extends StatelessWidget {
+class _TrailAppBar extends ConsumerWidget {
   const _TrailAppBar({required this.onSettings});
 
   final VoidCallback onSettings;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final hasBackButton = Navigator.of(context).canPop();
     return SliverAppBar(
@@ -1479,7 +1479,7 @@ class _TrailAppBar extends StatelessWidget {
         children: [
           Flexible(
             child: Text(
-              l10n.t('Cyprus-E4'),
+              l10n.t(ref.watch(selectedTrailProvider).name),
               key: const ValueKey('trail-compact-title'),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -3433,7 +3433,7 @@ class DetourDetailScreen extends ConsumerWidget {
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
             ),
             Text(
-              '${l10n.t('Cyprus-E4').toUpperCase()} · ${l10n.t('Detour').toUpperCase()}',
+              '${l10n.t(ref.watch(selectedTrailProvider).name).toUpperCase()} · ${l10n.t('Detour').toUpperCase()}',
               style: const TextStyle(
                 fontSize: 9,
                 color: Colors.white60,
@@ -3961,7 +3961,7 @@ class _StageDetailScreenState extends ConsumerState<StageDetailScreen>
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
             ),
             Text(
-              '${l10n.t('Cyprus-E4').toUpperCase()} · ${(endpointLabel ?? l10n.stage(stage.sequence)).toUpperCase()} · ${index + 1}/${widget.stages.length}',
+              '${l10n.t(ref.watch(selectedTrailProvider).name).toUpperCase()} · ${(endpointLabel ?? l10n.stage(stage.sequence)).toUpperCase()} · ${index + 1}/${widget.stages.length}',
               style: const TextStyle(
                 fontSize: 9,
                 color: Colors.white60,
@@ -6505,7 +6505,7 @@ class _EmptyState extends ConsumerWidget {
               l10n.t(
                 downloadFailed
                     ? 'Check your connection and try again.'
-                    : 'Download Cyprus-E4 to browse its stages without a connection.',
+                    : 'Download trail data',
               ),
               textAlign: TextAlign.center,
             ),
@@ -6536,13 +6536,48 @@ class _StageServiceIcon extends StatelessWidget {
   final Color color;
 
   @override
-  Widget build(BuildContext context) => service == 'atm'
+  Widget build(BuildContext context) => service == 'pharmacy'
+      ? Semantics(
+          label: _serviceLabel(service, context.l10n),
+          excludeSemantics: true,
+          child: SizedBox.square(
+            dimension: size,
+            child: CustomPaint(painter: _PharmacyCrossPainter(color)),
+          ),
+        )
+      : service == 'atm'
       ? Semantics(
           label: _serviceLabel(service, context.l10n),
           excludeSemantics: true,
           child: Icon(Icons.euro_rounded, size: size, color: color),
         )
       : Icon(_serviceIcon(service), size: size, color: color);
+}
+
+class _PharmacyCrossPainter extends CustomPainter {
+  const _PharmacyCrossPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = size.center(Offset.zero);
+    final extent = size.shortestSide * 0.8;
+    final thickness = size.shortestSide * 0.3;
+    final paint = Paint()..color = color;
+    canvas.drawRect(
+      Rect.fromCenter(center: center, width: extent, height: thickness),
+      paint,
+    );
+    canvas.drawRect(
+      Rect.fromCenter(center: center, width: thickness, height: extent),
+      paint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_PharmacyCrossPainter oldDelegate) =>
+      oldDelegate.color != color;
 }
 
 IconData _serviceIcon(String value) {
@@ -6555,7 +6590,7 @@ IconData _serviceIcon(String value) {
     'nonDrinkableWater' => Icons.water_drop_outlined,
     'toilets' => Icons.wc_rounded,
     'medical' => Icons.medical_services_rounded,
-    'pharmacy' => Icons.local_pharmacy_rounded,
+    'pharmacy' => Icons.add_rounded,
     'atm' => Icons.euro_rounded,
     'busStop' => Icons.directions_bus_rounded,
     _ => Icons.check_circle_outline_rounded,
@@ -6611,7 +6646,8 @@ String _serviceLabel(String value, AppLocalizations l10n) {
 Color _serviceColor(String value) {
   return switch (value) {
     'drinkableWater' || 'nonDrinkableWater' => const Color(0xFF237DB6),
-    'medical' || 'pharmacy' => const Color(0xFFC94949),
+    'medical' => const Color(0xFFC94949),
+    'pharmacy' => _green,
     'food' || 'grocery' => const Color(0xFFB76E24),
     _ => _green,
   };

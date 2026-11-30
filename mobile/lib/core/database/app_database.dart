@@ -6,6 +6,12 @@ import '../../features/elevation/domain/route_point.dart';
 import '../../features/stages/domain/stage.dart';
 import 'stage_database_codec.dart';
 
+typedef TrailCacheSummary = ({
+  bool isOffline,
+  double? elevationUpM,
+  double? elevationDownM,
+});
+
 class AppDatabase {
   static const schemaVersion = 6;
 
@@ -116,7 +122,7 @@ class AppDatabase {
             row['key']! as String: row['value']! as String,
         },
         points: points.map(_routePointFromRow).toList(growable: false),
-        stages: stages.map(_fromRow).toList(growable: false),
+        stages: stagesInRouteOrder(stages.map(_fromRow)),
       );
     });
   }
@@ -207,6 +213,30 @@ class AppDatabase {
     }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
+  /// Card metadata without decoding thousands of cached route coordinates.
+  Future<TrailCacheSummary> readTrailCacheSummary(String trailId) async {
+    final db = await database;
+    return db.transaction((txn) async {
+      final stages = (await txn.rawQuery(
+        'SELECT COUNT(*) AS count, SUM(elevation_up_m) AS up, '
+        'SUM(elevation_down_m) AS down FROM stages WHERE trail_id = ?',
+        [trailId],
+      )).single;
+      final route = await txn.query(
+        'route_points',
+        columns: ['point_index'],
+        where: 'trail_id = ?',
+        whereArgs: [trailId],
+        limit: 1,
+      );
+      return (
+        isOffline: (stages['count'] as num) > 0 && route.isNotEmpty,
+        elevationUpM: (stages['up'] as num?)?.toDouble(),
+        elevationDownM: (stages['down'] as num?)?.toDouble(),
+      );
+    });
+  }
+
   Future<List<TrailStage>> readStages(String trailId) async {
     final db = await database;
     final rows = await db.query(
@@ -215,7 +245,7 @@ class AppDatabase {
       whereArgs: [trailId],
       orderBy: 'sequence DESC',
     );
-    return rows.map(_fromRow).toList(growable: false);
+    return stagesInRouteOrder(rows.map(_fromRow));
   }
 
   Future<void> replaceStages(String trailId, List<TrailStage> stages) async {

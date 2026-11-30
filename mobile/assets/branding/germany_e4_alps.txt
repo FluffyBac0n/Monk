@@ -1,0 +1,5 @@
+Germany E4 hero image
+Generated with OpenAI image generation on 30 November 2026 for EuroTrex.
+Representative Bavarian Alps scenery; not a photograph of a verified waypoint.
+Original: exec-fe9906a8-d933-4fb7-ba69-7bfff63c9c16.png
+App asset resized to 1400px JPEG to limit bundle and decode cost.

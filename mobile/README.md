@@ -1,13 +1,13 @@
 # EuroTrex
 
-Cross-platform Flutter MVP for the Cyprus E4 trail.
+Cross-platform Flutter app for Cyprus E4 and Germany E4.
 
 ## Current vertical slice
 
 - Android and iOS Flutter targets
-- Extensible trail-library home screen with Cyprus E4 as the first trail
+- Trail-library home screen with Cyprus E4 first and Germany E4 second
 - Riverpod application state and dependency injection
-- Firestore stage reader for `trails/cyprus-e4/stages`
+- Firestore stage reader scoped to the selected trail, ordered by route distance
 - Transactional SQLite stage cache
 - Firestore route-chunk decoding and SQLite elevation cache
 - Interactive full-trail elevation profile with touch inspection

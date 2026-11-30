@@ -189,9 +189,9 @@ class TrailReleaseRepository {
       },
       chunks: chunks,
     ));
-    final stages = stageRows
-        .map((d) => TrailStage.fromFirestore(d.id, d.data()))
-        .toList();
+    final stages = stagesInRouteOrder(
+      stageRows.map((d) => TrailStage.fromFirestore(d.id, d.data())),
+    );
     if (stages.length < 2 ||
         stages.any(
           (s) =>
