@@ -193,7 +193,7 @@ void main() {
               ? 'Billed via App Store'
               : 'Billed via Google Play',
         ),
-        findsOneWidget,
+        findsNothing,
       );
       final buy = find.byKey(const ValueKey('download-offline-map'));
       expect(
@@ -260,6 +260,40 @@ void main() {
     },
   );
 
+  for (final document in ['terms', 'privacy']) {
+    testWidgets(
+      '$document remains readable on a small screen with large text',
+      (tester) async {
+        tester.view.physicalSize = const Size(320, 568);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        await tester.pumpWidget(
+          app(
+            MediaQuery(
+              data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+              child: CommerceLegalScreen(
+                document: document,
+                onManageAccount: () {},
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        for (final paragraph in commerceLegalParagraphs[document]!) {
+          await tester.ensureVisible(find.text(paragraph));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+        }
+        final contact = find.widgetWithText(TextButton, 'info@eurotrex.eu');
+        await tester.ensureVisible(contact);
+        await tester.pumpAndSettle();
+        expect(contact.hitTestable(), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
   testWidgets(
     'purchase terms and privacy open natively and return to checkout',
     (tester) async {
@@ -274,10 +308,9 @@ void main() {
         await tester.tap(link);
         await tester.pumpAndSettle();
         expect(find.byType(CommerceLegalScreen), findsOneWidget);
-        expect(
-          find.text(commerceLegalParagraphs[entry.value]!.first),
-          findsOneWidget,
-        );
+        for (final paragraph in commerceLegalParagraphs[entry.value]!) {
+          expect(find.text(paragraph), findsOneWidget);
+        }
         if (entry.value == 'privacy') {
           final accountLink = find.widgetWithText(
             TextButton,
@@ -520,6 +553,17 @@ void main() {
         await tester.pumpAndSettle();
         final button = find.byKey(const ValueKey('download-offline-map'));
         final price = find.byKey(const ValueKey('offline-map-store-price'));
+        expect(find.text('View maps offline*'), findsOneWidget);
+        final directionsNote = find.byKey(
+          const ValueKey('offline-directions-note'),
+        );
+        expect(directionsNote, findsOneWidget);
+        if (scenario.scale == 1.0) {
+          expect(
+            tester.getRect(directionsNote).bottom,
+            lessThan(tester.getRect(price).top),
+          );
+        }
         expect(price, findsOneWidget);
         expect(
           tester.getRect(price).bottom,
@@ -530,6 +574,12 @@ void main() {
           lessThanOrEqualTo(scenario.size.height - 24),
         );
         expect(button.hitTestable(), findsOneWidget);
+        expect(
+          tester.getRect(find.text('Terms')).top,
+          greaterThanOrEqualTo(tester.getRect(button).bottom),
+        );
+        expect(find.text('Billed via App Store'), findsNothing);
+        expect(find.text('Billed via Google Play'), findsNothing);
         if (scenario.scale == 1.0) {
           final scroll = tester.state<ScrollableState>(
             find.byType(Scrollable).first,
@@ -541,7 +591,7 @@ void main() {
           );
           for (final label in [
             'Restore',
-            'Account options',
+            'Sign in with email',
             'Terms',
             'Privacy',
           ]) {
@@ -557,9 +607,7 @@ void main() {
             );
           }
           expect(
-            tester
-                .getRect(find.byKey(const ValueKey('store-payment-context')))
-                .bottom,
+            tester.getRect(find.text('Terms')).bottom,
             lessThanOrEqualTo(scenario.size.height - 24),
           );
         }
@@ -727,6 +775,37 @@ void main() {
     await tester.tap(find.text('Complete sign-in'));
     await tester.pumpAndSettle();
     expect(find.text('hiker@example.test'), findsOneWidget);
+    expect(find.text('Manage account'), findsWidgets);
+    final switchAccount = find.byKey(const ValueKey('switch-purchase-account'));
+    await tester.ensureVisible(switchAccount);
+    await tester.tap(switchAccount);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(controller.account?.email, 'hiker@example.test');
+    await tester.tap(switchAccount);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Sign out'));
+    await tester.pumpAndSettle();
+    expect(controller.account, isNull);
+    expect(find.byType(TextField), findsOneWidget);
+    expect(find.text('hiker@example.test'), findsNothing);
+    expect(offline.deletes, 0);
+    expect(purchases.restores, 0);
+    await tester.enterText(find.byType(TextField), 'another@example.test');
+    await tester.ensureVisible(find.text('Send sign-in link'));
+    await tester.tap(find.text('Send sign-in link'));
+    await tester.pumpAndSettle();
+    // Switching accounts preserves the existing resend cooldown.
+    expect(
+      find.text('Please wait a minute before requesting another link.'),
+      findsOneWidget,
+    );
+    expect(auth.sends, 1);
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text,
+      'another@example.test',
+    );
     await tester.tap(
       find.byKey(const ValueKey('close-purchase-account-options')),
     );

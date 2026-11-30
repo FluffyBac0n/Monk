@@ -1,5 +1,29 @@
 # iOS Release Checklist
 
+## TestFlight candidate — 29 November 2026
+
+- Latest payment-enabled source built as **1.0.0 (6)** for `com.eurotrex.e4`,
+  team `5B7KGRSAGA`, with Xcode/iOS SDK 27.2, arm64 and minimum iOS 15.
+- App Store export passed deep/strict signature validation. Distribution profile
+  has `get-task-allow=false`, production App Attest and the Firebase associated
+  domain. 29 privacy manifests are packaged; simulator App Check tokens are absent.
+- Exact archive, exported IPA, checksums, source manifest, validation evidence and
+  tester notes are retained under `build/releases/ios/1.0.0+6/`.
+- Apple validation succeeded and Xcode upload completed on 29 November. App Store
+  Connect processing is complete. Build 6 is assigned to **EuroTrex Internal**;
+  the existing tester is shown as **Installed 1.0.0 (6)** on iPhone 17 Pro Max.
+  Existing membership and manual distribution were preserved. The beta retains
+  the previously approved outside-France export-compliance scope.
+- The `objective_c.framework` dSYM matches and passes DWARF verification; Apple
+  no longer reports its symbol warning. Only the expected MapboxCommon and
+  MapboxCoreMaps vendor-symbol warnings remain.
+- Relevant QA: 334 shared tests and 25 native iOS scenarios passed before the
+  final two-pixel purchase-card padding adjustment. After that adjustment,
+  24 shared purchase-screen tests and five Android small-screen layout cases
+  passed; Flutter analysis is clean. Native billing tests use fake billing.
+- A successful real Apple purchase/restore/download remains to be verified by
+  the user through TestFlight. Upload success does not establish checkout success.
+
 ## Commerce retest — 25 November 2026
 
 - Real RevenueCat/Apple product lookup now passes for `cyprus_e4_offline`,

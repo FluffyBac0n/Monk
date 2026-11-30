@@ -1,5 +1,20 @@
 // Purchase and email-link UI. English strings are the localization keys.
 const deCommerceTranslations = <String, String>{
+  "View maps offline": "Karten offline ansehen",
+  "Directions require internet.": "Routenberechnung benötigt Internet.",
+  "Sign in with email": "Mit E-Mail anmelden",
+  "Manage account": "Konto verwalten",
+  "Use another email": "Andere E-Mail verwenden",
+  "Directions require an internet connection.":
+      "Routenberechnung erfordert eine Internetverbindung.",
+  "Your map purchase": "Dein Kartenkauf",
+  "Accounts & refunds": "Konten & Erstattungen",
+  "Using your map": "Deine Karte nutzen",
+  "Contact": "Kontakt",
+  "Payments & service providers": "Zahlungen & Dienstleister",
+  "Data & storage": "Daten & Speicherung",
+  "Reports & account deletion": "Meldungen & Kontolöschung",
+  "Privacy requests": "Datenschutzanfragen",
   "Account deletion requested. It will finish automatically. Store purchases are not refunded.":
       "Kontolöschung angefordert. Sie wird automatisch abgeschlossen. Store-Käufe werden nicht erstattet.",
   "Buy now": "Jetzt kaufen",
@@ -97,6 +112,21 @@ const deCommerceTranslations = <String, String>{
       "Konto gelöscht. Store-Käufe werden nicht erstattet.",
 };
 const esCommerceTranslations = <String, String>{
+  "View maps offline": "Consulta mapas sin conexión",
+  "Directions require internet.": "Las indicaciones requieren internet.",
+  "Sign in with email": "Iniciar sesión con email",
+  "Manage account": "Gestionar cuenta",
+  "Use another email": "Usar otro email",
+  "Directions require an internet connection.":
+      "Las indicaciones requieren conexión a internet.",
+  "Your map purchase": "Tu compra del mapa",
+  "Accounts & refunds": "Cuentas y reembolsos",
+  "Using your map": "Uso del mapa",
+  "Contact": "Contacto",
+  "Payments & service providers": "Pagos y proveedores de servicios",
+  "Data & storage": "Datos y almacenamiento",
+  "Reports & account deletion": "Incidencias y eliminación de cuentas",
+  "Privacy requests": "Solicitudes de privacidad",
   "Account deletion requested. It will finish automatically. Store purchases are not refunded.":
       "Se ha solicitado eliminar la cuenta. Se completará automáticamente. Las compras de la tienda no se reembolsan.",
   "Buy now": "Comprar ahora",
@@ -194,6 +224,21 @@ const esCommerceTranslations = <String, String>{
       "Cuenta eliminada. No se reembolsan las compras de la tienda.",
 };
 const itCommerceTranslations = <String, String>{
+  "View maps offline": "Consulta le mappe offline",
+  "Directions require internet.": "Le indicazioni richiedono internet.",
+  "Sign in with email": "Accedi con email",
+  "Manage account": "Gestisci account",
+  "Use another email": "Usa un’altra email",
+  "Directions require an internet connection.":
+      "Le indicazioni richiedono una connessione internet.",
+  "Your map purchase": "Il tuo acquisto della mappa",
+  "Accounts & refunds": "Account e rimborsi",
+  "Using your map": "Uso della mappa",
+  "Contact": "Contatti",
+  "Payments & service providers": "Pagamenti e fornitori di servizi",
+  "Data & storage": "Dati e archiviazione",
+  "Reports & account deletion": "Segnalazioni ed eliminazione account",
+  "Privacy requests": "Richieste sulla privacy",
   "Account deletion requested. It will finish automatically. Store purchases are not refunded.":
       "Eliminazione dell’account richiesta. Verrà completata automaticamente. Gli acquisti nello store non vengono rimborsati.",
   "Buy now": "Acquista ora",
@@ -293,6 +338,21 @@ const itCommerceTranslations = <String, String>{
       "Account eliminato. Gli acquisti dello store non vengono rimborsati.",
 };
 const frCommerceTranslations = <String, String>{
+  "View maps offline": "Consulter les cartes hors ligne",
+  "Directions require internet.": "Les itinéraires nécessitent Internet.",
+  "Sign in with email": "Se connecter par e-mail",
+  "Manage account": "Gérer le compte",
+  "Use another email": "Utiliser un autre e-mail",
+  "Directions require an internet connection.":
+      "Les itinéraires nécessitent une connexion Internet.",
+  "Your map purchase": "Votre achat de carte",
+  "Accounts & refunds": "Comptes et remboursements",
+  "Using your map": "Utiliser votre carte",
+  "Contact": "Contact",
+  "Payments & service providers": "Paiements et prestataires",
+  "Data & storage": "Données et stockage",
+  "Reports & account deletion": "Signalements et suppression du compte",
+  "Privacy requests": "Demandes de confidentialité",
   "Account deletion requested. It will finish automatically. Store purchases are not refunded.":
       "Suppression du compte demandée. Elle se terminera automatiquement. Les achats en boutique ne sont pas remboursés.",
   "Buy now": "Acheter maintenant",

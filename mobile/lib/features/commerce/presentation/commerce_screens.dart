@@ -249,14 +249,27 @@ class _OfflineMapScreenState extends ConsumerState<OfflineMapScreen> {
                           : 'Detailed trail maps',
                       compact: compact,
                     ),
-                    SizedBox(height: compact ? 8 : 14),
+                    SizedBox(
+                      height: tight
+                          ? 4
+                          : compact
+                          ? 8
+                          : 14,
+                    ),
                     _MapBenefit(
                       Icons.wifi_off_rounded,
-                      'Navigate offline',
+                      'View maps offline',
                       compact: compact,
+                      footnote: true,
                     ),
                     if (commerce.requiresPurchase(widget.trailId)) ...[
-                      SizedBox(height: compact ? 8 : 14),
+                      SizedBox(
+                        height: tight
+                            ? 4
+                            : compact
+                            ? 8
+                            : 14,
+                      ),
                       _MapBenefit(
                         Icons.file_download_rounded,
                         'Download again anytime',
@@ -264,9 +277,27 @@ class _OfflineMapScreenState extends ConsumerState<OfflineMapScreen> {
                       ),
                     ],
                   ],
+                  SizedBox(height: tight ? 4 : 8),
+                  Text(
+                    '* ${l10n.t('Directions require internet.')}',
+                    key: const ValueKey('offline-directions-note'),
+                    textAlign: TextAlign.left,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: const Color(0xFF62717C),
+                      height: 1.3,
+                    ),
+                  ),
                 ];
-                final topPadding = tight ? 0.0 : compact ? 4.0 : 20.0;
-                final bottomPadding = tight ? 0.0 : compact ? 4.0 : 24.0;
+                final topPadding = tight
+                    ? 0.0
+                    : compact
+                    ? 4.0
+                    : 20.0;
+                final bottomPadding = tight
+                    ? 0.0
+                    : compact
+                    ? 4.0
+                    : 24.0;
                 return SingleChildScrollView(
                   padding: EdgeInsets.fromLTRB(
                     16,
@@ -462,29 +493,6 @@ class _OfflineMapScreenState extends ConsumerState<OfflineMapScreen> {
                                       ),
                                     ),
                                   ),
-                                if (needsPurchase && snapshot.hasData) ...[
-                                  SizedBox(
-                                    height: tight
-                                        ? 10
-                                        : compact
-                                        ? 14
-                                        : 20,
-                                  ),
-                                  Text(
-                                    Theme.of(context).platform ==
-                                            TargetPlatform.iOS
-                                        ? l10n.t('Billed via App Store')
-                                        : l10n.t('Billed via Google Play'),
-                                    key: const ValueKey(
-                                      'store-payment-context',
-                                    ),
-                                    textAlign: TextAlign.center,
-                                    style: Theme.of(context).textTheme.bodySmall
-                                        ?.copyWith(
-                                          color: const Color(0xFF62717C),
-                                        ),
-                                  ),
-                                ],
                                 if (points.isEmpty) ...[
                                   const SizedBox(height: 10),
                                   Text(
@@ -492,6 +500,14 @@ class _OfflineMapScreenState extends ConsumerState<OfflineMapScreen> {
                                   ),
                                 ],
                               ],
+                              SizedBox(
+                                height: tight
+                                    ? 4
+                                    : compact
+                                    ? 8
+                                    : 16,
+                              ),
+                              const _CommerceLegalLinks(compact: true),
                               if (checkoutFirst) ...[
                                 const SizedBox(height: 20),
                                 ...details,
@@ -534,7 +550,11 @@ class _OfflineMapScreenState extends ConsumerState<OfflineMapScreen> {
                                                   needsPurchaseCheck,
                                                 ),
                                           child: Text(
-                                            l10n.t('Account options'),
+                                            l10n.t(
+                                              commerce.account == null
+                                                  ? 'Sign in with email'
+                                                  : 'Manage account',
+                                            ),
                                             textAlign: TextAlign.center,
                                           ),
                                         ),
@@ -582,14 +602,19 @@ class _OfflineMapScreenState extends ConsumerState<OfflineMapScreen> {
                                         Icons.chevron_right_rounded,
                                         size: 18,
                                       ),
-                                      label: Text(l10n.t('Account options')),
+                                      label: Text(
+                                        l10n.t(
+                                          commerce.account == null
+                                              ? 'Sign in with email'
+                                              : 'Manage account',
+                                        ),
+                                      ),
                                       style: TextButton.styleFrom(
                                         foregroundColor: EurotrexPalette.navy,
                                       ),
                                     ),
                                   ),
                                 ],
-                                const _CommerceLegalLinks(compact: true),
                               ],
                             ),
                           ),
@@ -639,7 +664,11 @@ class _PurchaseAccountOptions extends ConsumerWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      l10n.t('Account options'),
+                      l10n.t(
+                        commerce.account == null
+                            ? 'Sign in with email'
+                            : 'Manage account',
+                      ),
                       style: const TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.w700,
@@ -685,6 +714,23 @@ class _PurchaseAccountOptions extends ConsumerWidget {
                   },
                   icon: const Icon(Icons.account_circle_outlined),
                   label: Text(l10n.t('Account & purchases')),
+                ),
+                TextButton.icon(
+                  key: const ValueKey('switch-purchase-account'),
+                  onPressed: commerce.busy
+                      ? null
+                      : () async {
+                          if (await _confirm(
+                            context,
+                            'Use another email',
+                            'Downloaded maps stay on this device. Sign in again to access your purchases.',
+                            'Sign out',
+                          )) {
+                            await commerce.signOut();
+                          }
+                        },
+                  icon: const Icon(Icons.switch_account_outlined, size: 20),
+                  label: Text(l10n.t('Use another email')),
                 ),
               ],
               if (commerce.busy) ...[
@@ -812,7 +858,7 @@ class _MapPurchaseCard extends StatelessWidget {
                 : 36,
             compact ? 16 : 24,
             tight
-                ? 8
+                ? 6
                 : compact
                 ? 12
                 : 24,
@@ -825,7 +871,13 @@ class _MapPurchaseCard extends StatelessWidget {
 }
 
 class _MapBenefit extends StatelessWidget {
-  const _MapBenefit(this.icon, this.label, {required this.compact});
+  const _MapBenefit(
+    this.icon,
+    this.label, {
+    required this.compact,
+    this.footnote = false,
+  });
+  final bool footnote;
   final bool compact;
   final IconData icon;
   final String label;
@@ -846,7 +898,7 @@ class _MapBenefit extends StatelessWidget {
       const SizedBox(width: 14),
       Expanded(
         child: Text(
-          context.l10n.t(label).replaceAll('↔', '⇄'),
+          "${context.l10n.t(label).replaceAll('↔', '⇄')}${footnote ? '*' : ''}",
           style: const TextStyle(
             fontSize: 15,
             fontWeight: FontWeight.w500,
