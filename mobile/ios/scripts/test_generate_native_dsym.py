@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 import unittest
 
-from generate_native_dsym import generate, validate, uuids
+from generate_native_dsym import generate, validate, uuids, validate_ios_platform
 
 
 class NativeSymbolsTest(unittest.TestCase):
@@ -57,6 +57,25 @@ class NativeSymbolsTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "no DWARF"):
             generate(stripped, output)
         validate(first, output)
+
+    def test_device_platform_accepts_ios_and_rejects_arm64_simulator(self):
+        source = self.root / "platform.c"
+        source.write_text("int platform_test(void) { return 1; }\n")
+        for sdk, target, valid in [
+            ("iphoneos", "arm64-apple-ios15.0", True),
+            ("iphonesimulator", "arm64-apple-ios15.0-simulator", False),
+        ]:
+            binary = self.root / f"{sdk}.dylib"
+            subprocess.run(
+                ["xcrun", "--sdk", sdk, "clang", "-target", target,
+                 "-dynamiclib", str(source), "-o", str(binary)],
+                check=True, capture_output=True,
+            )
+            if valid:
+                validate_ios_platform(binary)
+            else:
+                with self.assertRaisesRegex(ValueError, "must target IOS"):
+                    validate_ios_platform(binary)
 
 
 if __name__ == "__main__":

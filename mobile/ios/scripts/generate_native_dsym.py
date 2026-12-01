@@ -6,6 +6,7 @@ bundle must match the binary and contain actual DWARF compilation units.
 """
 
 import argparse
+import os
 from pathlib import Path
 import re
 import shutil
@@ -27,6 +28,16 @@ def uuids(path):
     if not matches:
         raise ValueError(f"No Mach-O UUIDs in {path}")
     return matches
+
+
+def validate_ios_platform(binary):
+    """Reject cached simulator native assets in a physical-device archive."""
+    platforms = re.findall(r"^\s*platform\s+(\S+)", xcrun("vtool", "-show-build", binary), re.M)
+    if not platforms or any(platform != "IOS" for platform in platforms):
+        raise ValueError(
+            "Native framework must target IOS for a device archive; found "
+            f"{platforms or 'no platform'}. Run flutter clean before rebuilding."
+        )
 
 
 def validate(binary, symbols):
@@ -69,6 +80,8 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
     try:
+        if os.environ.get("PLATFORM_NAME") == "iphoneos":
+            validate_ios_platform(args.binary)
         generate(args.binary, args.output)
     except (ValueError, subprocess.CalledProcessError, OSError) as error:
         parser.exit(1, f"error: Native symbol generation failed: {error}\n")

@@ -1,5 +1,33 @@
 # iOS Release Checklist
 
+## TestFlight candidate — 1 December 2026
+
+- Current source built as **1.0.0 (7)** for `com.eurotrex.e4`, team
+  `5B7KGRSAGA`, with Xcode/iOS SDK 27.2, arm64 and minimum iOS 15.
+- Commerce is explicitly enabled, with sandbox entitlement support for this beta.
+  No simulator Firebase debug configuration was supplied to the release.
+- Exact App Store IPA passed deep/strict signature validation, including production
+  App Attest, `get-task-allow=false`, associated domains and 29 privacy manifests.
+  Public SDK configuration is present; simulator credentials are absent.
+- Archive, distribution IPA, dSYMs, checksums, source manifest and tester notes are
+  retained under `build/releases/ios/1.0.0+7/`. Native `objective_c` symbols match;
+  only the two known Mapbox vendor dSYMs are unavailable.
+- Existing QA for unchanged source: 344 shared tests and 46 native scenarios per
+  platform, plus the trail-switch regression checks. Physical-device checkout,
+  camera and production attestation still require real-device verification.
+- Apple rejected the first candidate because cached `objective_c.framework` was
+  built for IOSSIMULATOR. That candidate is marked not for distribution under
+  `1.0.0+7-rejected-simulator-native-asset/`; it was not uploaded.
+- Clean rebuild passed all embedded iOS platform checks and Apple validation.
+  Xcode upload and Apple processing completed. Build 7 is assigned to
+  **EuroTrex Internal**, with the existing one tester retained. Test notes are
+  saved and the previously approved outside-France compliance scope is preserved.
+  The native-symbol build phase now rejects simulator
+  native assets in device Release/Profile builds.
+  Four native-symbol tests pass, including actual ARM64 iOS/simulator fixtures.
+- The corrected development-signed copy is installed on the paired iPhone.
+  The user confirmed that the corrected build opens to the home screen normally.
+
 ## TestFlight candidate — 29 November 2026
 
 - Latest payment-enabled source built as **1.0.0 (6)** for `com.eurotrex.e4`,

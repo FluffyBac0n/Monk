@@ -1,5 +1,14 @@
 # Android Release Checklist
 
+## Internal testing artifact — 1 December 2026
+
+- Prepared **1.0.0 (6)** for `com.eurotrex.e4`; Play Console All app bundles verified highest uploaded code **5** before building.
+- Payment-enabled release with the existing Android RevenueCat SDK key, sandbox entitlement support for Internal testing, and production Play Integrity.
+- Signed AAB: `build/releases/1.0.0+6/EuroTrex-1.0.0+6.aab`. Signature/upload-certificate match, BILLING permission, all required ABIs, 16 KB ZIP/ELF alignment, embedded public SDK key and absence of simulator credentials verified.
+- Release notes, validation, checksum, R8 mapping and source/QA summary retained alongside the AAB.
+- Current QA: 344 shared tests, 46 Android native cases and 46 iOS cases passed; analysis clean. Fixed offline-controller refresh when switching trails. Real Android checkout remains unverified because emulator billing was unavailable.
+- **Not uploaded:** user requested the build for Internal testing upload. Existing Internal testing build 5 remains active.
+
 ## Billing-enabled internal testing artifact — 27 November 2026
 
 - Prepared **1.0.0 (5)**, package `com.eurotrex.e4`, using a build override.

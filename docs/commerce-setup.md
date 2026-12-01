@@ -6,6 +6,61 @@ commerce backend and account support pages were deployed to `eurotrex` on
 `commerceConfig/public.salesEnabled` is now **true**, verified by a server read.
 This switch affects all payment-enabled builds. Runtime prices come from the store.
 
+### iOS sandbox purchase reset — verified 1 December 2026
+
+Clearing Apple's sandbox purchase history alone did **not** remove the purchased
+state in EuroTrex. RevenueCat still held an active, unlimited-duration entitlement
+for `cyprus_e4_offline` / `trail_cyprus_e4`. The app reads ownership through
+RevenueCat's customer information, which can also be cached on the device.
+
+In this test, the customer was an anonymous iOS customer with a sandbox purchase
+from 30 November and no production purchases shown. After the user's approval,
+we deleted that RevenueCat customer through the dashboard and verified that an
+exact customer-ID search returned no results. The user then confirmed the reset
+worked. This confirms the reset behavior, not a new completed checkout.
+
+To repeat a sandbox purchase test:
+
+1. Close EuroTrex. On the iPhone, open **Settings → Developer → Sandbox Apple
+   Account → Manage → Clear Purchase History**. Sign out and back into that
+   **Sandbox Apple Account** to clear Apple's local history cache. This reset
+   does not require signing out of iCloud. Allow time for Apple to finish clearing
+   the history; these controls apply to the selected sandbox tester.
+2. In **RevenueCat → EuroTrex → Customers**, identify the exact app customer used
+   for the test. Check both sandbox and production views, including purchase
+   history and any linked App User IDs. Do not select a customer merely because
+   it is the most recent record.
+3. If the sandbox entitlement remains active, obtain approval to permanently
+   delete this disposable test customer and its transaction/receipt history.
+   Use **Manage → Delete Customer**, enter `confirm`, and submit. The sandbox
+   display toggle is only a filter: deleting a customer removes its production
+   data too, so never use this procedure on a customer with real purchases.
+4. Verify completion through the dashboard's exact customer-ID search. Deletion
+   may take up to a minute. For API-based verification, follow the asynchronous
+   deletion rules below; do not use the v1 Get or Create Subscriber endpoint,
+   which can recreate a deleted customer.
+5. Fully close and reopen EuroTrex while online, then check **Cyprus E4 → Download
+   offline map**. If the purchased state remains, allow a few minutes and reopen
+   again for cached customer information to refresh. Investigate the current
+   customer ID and Apple receipt if the entitlement returns; do not repeatedly
+   delete unrelated records.
+
+This dashboard reset leaves the Firebase/EuroTrex login intact. The verified case
+was anonymous and required no Firestore changes. For an email-linked customer,
+also check the separate `commerceAccessSandbox/{uid}` mirror and reconcile it
+through the existing account-registration flow after RevenueCat reflects the
+reset. That signed-in reset case was not verified here. Do not use the app's
+**Delete account** action for a purchase-only test reset: it also deletes the
+customer's Firebase login. Do not change production access or the sales switch.
+
+Already downloaded maps are separate from purchase ownership and remain on the
+device. Removing a downloaded map does not reset a purchase, and resetting the
+test purchase does not automatically erase map files.
+
+References: [Apple sandbox reset instructions](https://developer.apple.com/documentation/storekit/testing-in-app-purchases-with-sandbox),
+[RevenueCat sandbox testing](https://www.revenuecat.com/docs/test-and-launch/sandbox/apple-app-store),
+[RevenueCat customer deletion](https://www.revenuecat.com/docs/dashboard-and-metrics/customer-profile#delete-customer).
+
 ### Live store retest — 25 November 2026
 
 - After the user's App Store Connect corrections, the real iOS RevenueCat SDK
