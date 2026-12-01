@@ -88,6 +88,37 @@ connected only to emulator endpoints. Android debug builds permit HTTP only to
 localhost and the emulator host; release network settings are unchanged. Real
 camera/GPS and signed device attestation need a separate physical-device check.
 
+## Incident publication lifecycle
+
+`incident_lifecycle_test.dart` exercises the real Firestore listener, review
+callables and native Mapbox warning layer for Cyprus E4 and Germany E4. It checks
+private reviews, explicit publication, sending, withdrawal, resolution,
+reopening, dismissal and duplicates. It also checks cross-trail isolation,
+private-field exclusion, detail-sheet closure and camera preservation.
+
+Start the isolated `demo-eurotrex` emulators described above. From the repository
+root, seed the synthetic account and small route fixtures:
+
+```sh
+node mobile/integration_test/fixtures/seed_incident_lifecycle.cjs
+```
+
+Then, from `mobile/`, run on a disposable device:
+
+```sh
+flutter test integration_test/incident_lifecycle_test.dart -d <disposable-device-id> \
+  --dart-define-from-file=env.local.json
+```
+
+Run the platforms sequentially against a shared emulator stack: each test
+temporarily publishes warnings on its fixture trail. The named Firebase app
+targets only `demo-eurotrex`; default-app reads are redirected to the emulator
+too. The synthetic administrator is only an emulator fixture. Do not copy it
+into a deployed project. Stop the non-exported emulators after testing to discard
+their reports, photos and accounts. Use backend rules tests for role/access
+denial coverage. Native camera capture and device attestation need physical
+devices; this test does not claim either.
+
 ## Native GPS regression
 
 `gps_regression_test.dart` exercises the native Geolocator plugin with

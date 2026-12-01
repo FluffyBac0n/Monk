@@ -46,7 +46,7 @@ export function proxy(request: NextRequest) {
       ? value.replace('; upgrade-insecure-requests', '') : value;
     if (localHttp && name === 'Content-Security-Policy' && process.env.NODE_ENV === 'development'
       && process.env.NEXT_PUBLIC_REPORTS_EMULATOR === 'true') {
-      header = header.replace("connect-src 'self'", "connect-src 'self' http://127.0.0.1:9099 http://127.0.0.1:8080 http://127.0.0.1:5001");
+      header = header.replace("connect-src 'self'", "connect-src 'self' http://127.0.0.1:9099 http://127.0.0.1:8080 http://127.0.0.1:5001 http://127.0.0.1:9199");
     }
     response.headers.set(name, header);
   });

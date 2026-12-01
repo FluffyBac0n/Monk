@@ -22,7 +22,7 @@ import {watchReportAccess, reportLoadError, type AccessState, type ReportAccess}
 import {useAuthState} from '@/lib/use-auth';
 import {db} from '@/lib/firebase';
 import {eraCall} from '@/lib/era';
-import {watchTrailReports, watchReportEvents, reportCategories, reportStatuses, reportPhoto,
+import {receivedSinceStart, watchTrailReports, watchReportEvents, reportCategories, reportStatuses, reportPhoto,
   setReportAccess, reportMapUrl, reportMapyUrl, reportPrintHtml, downloadFile,
   type TrailReport, type ReportEvent, type Trail} from '@/lib/trail-reports';
 
@@ -46,7 +46,7 @@ export function ReportWorkspace({user, embeddedAccess, initialTrailId}: {user: U
   const pageSize = 8;
   const [linkId, setLinkId] = useState(''), [linkedReport, setLinkedReport] = useState<TrailReport | null>(null), [linkError, setLinkError] = useState('');
   const linkSelected = useRef(false);
-  const rows = useMemo(() => linkedReport && !listedRows.some(row => row.id === linkedReport.id) && (!status || status === linkedReport.status) && (!category || category === linkedReport.category) && (!fromDate || linkedReport.receivedAt.toMillis() >= new Date(fromDate).getTime()) ? [linkedReport, ...listedRows].sort((a,b) => b.receivedAt.toMillis() - a.receivedAt.toMillis()) : listedRows, [listedRows, linkedReport, status, category, fromDate]);
+  const rows = useMemo(() => linkedReport && !listedRows.some(row => row.id === linkedReport.id) && (!status || status === linkedReport.status) && (!category || category === linkedReport.category) && (!fromDate || linkedReport.receivedAt.toMillis() >= receivedSinceStart(fromDate).getTime()) ? [linkedReport, ...listedRows].sort((a,b) => b.receivedAt.toMillis() - a.receivedAt.toMillis()) : listedRows, [listedRows, linkedReport, status, category, fromDate]);
   const [referenceError, setReferenceError] = useState(''), [referenceAttempt, setReferenceAttempt] = useState(0);
   const missingReferences = rows.filter(row => !row.ticketReference).map(row => row.id).sort().join(',');
   useEffect(() => {

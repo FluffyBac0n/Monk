@@ -25,3 +25,9 @@ const rows = [{text}, {text:incidentSearchText({...report,description:'Overgrown
 assert.equal(rows.filter(r=>fuzzy.matchesFuzzySearch(r.text,'overgown')).length,1);
 assert.equal(rows.filter(r=>fuzzy.matchesFuzzySearch(r.text,'')).length,2,'Clearing restores all loaded rows');
 console.log('PASS: incident typos, accents, multiple terms, category/status/reference search, exact numbers, no matches and clearing.');
+
+process.env.TZ = 'Asia/Nicosia';
+const {receivedSinceStart} = load('trail-reports');
+assert.equal(receivedSinceStart('2026-12-01').toISOString(), '2026-11-30T22:00:00.000Z');
+assert.equal(receivedSinceStart('2026-07-01').toISOString(), '2026-06-30T21:00:00.000Z');
+console.log('PASS: received-since uses local midnight in winter and summer.');
