@@ -307,6 +307,7 @@ class _TrailCard extends StatelessWidget {
     final l10n = context.l10n;
 
     return Semantics(
+      button: true,
       enabled: isEnabled,
       child: Material(
         key: ValueKey('trail-card-surface-${trail.id}'),
@@ -385,13 +386,29 @@ class _TrailCard extends StatelessWidget {
                             isOffline: isOffline,
                           ),
                           const SizedBox(height: 24),
-                          Text(
-                            trail.name,
-                            style: Theme.of(context).textTheme.headlineMedium
-                                ?.copyWith(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w900,
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  trail.name,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .headlineMedium
+                                      ?.copyWith(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.w900,
+                                      ),
                                 ),
+                              ),
+                              const SizedBox(width: 8),
+                              const ExcludeSemantics(
+                                child: Icon(
+                                  Icons.chevron_right_rounded,
+                                  color: Colors.white,
+                                  size: 28,
+                                ),
+                              ),
+                            ],
                           ),
                           const SizedBox(height: 4),
                           Text.rich(
@@ -470,24 +487,6 @@ class _TrailCard extends StatelessWidget {
                           ),
                         ),
                       ],
-                    ),
-                    const SizedBox(height: 12),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: FilledButton(
-                        key: ValueKey('explore-trail-button-${trail.id}'),
-                        onPressed: isEnabled ? onExplore : null,
-                        style: FilledButton.styleFrom(
-                          backgroundColor: EurotrexPalette.blue,
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 10,
-                          ),
-                          visualDensity: VisualDensity.compact,
-                        ),
-                        child: Text(l10n.t('Explore trail')),
-                      ),
                     ),
                   ],
                 ),

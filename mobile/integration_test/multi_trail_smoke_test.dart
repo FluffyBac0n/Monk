@@ -81,9 +81,7 @@ void main() {
       );
       final catalogue = await container.read(publishedTrailsProvider.future);
       expect(catalogue.take(2).map((t) => t.id), ['cyprus-e4', 'germany-e4']);
-      final germany = find.byKey(
-        const ValueKey('explore-trail-button-germany-e4'),
-      );
+      final germany = find.byKey(const ValueKey('explore-germany-e4'));
       await tester.scrollUntilVisible(
         germany,
         200,
@@ -118,9 +116,7 @@ void main() {
       await tester.pumpAndSettle();
       navigator.pop();
       await tester.pumpAndSettle();
-      final cyprus = find.byKey(
-        const ValueKey('explore-trail-button-cyprus-e4'),
-      );
+      final cyprus = find.byKey(const ValueKey('explore-cyprus-e4'));
       await tester.scrollUntilVisible(
         cyprus,
         -200,

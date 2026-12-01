@@ -25,6 +25,9 @@ class OfflineMapController extends AsyncNotifier<OfflineMapState> {
     ref.onDispose(() {
       _generation++;
     });
+    // Invalidate the inactive controller directly when switching trails, before
+    // its repository refreshes during a reopened map/settings screen's build.
+    ref.watch(selectedTrailIdProvider);
     return ref.watch(offlineMapRepositoryProvider).readStatus();
   }
 

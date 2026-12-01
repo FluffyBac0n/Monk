@@ -545,10 +545,6 @@ void main() {
         ),
         findsOneWidget,
       );
-      final exploreButton = find.byKey(
-        const ValueKey('explore-trail-button-cyprus-e4'),
-      );
-      expect(tester.widget<FilledButton>(exploreButton).onPressed, isNull);
       expect(
         tester
             .widget<InkWell>(find.byKey(const ValueKey('explore-cyprus-e4')))
@@ -573,7 +569,12 @@ void main() {
         find.byKey(const ValueKey('legal-acceptance-required')),
         findsNothing,
       );
-      expect(tester.widget<FilledButton>(exploreButton).onPressed, isNotNull);
+      expect(
+        tester
+            .widget<InkWell>(find.byKey(const ValueKey('explore-cyprus-e4')))
+            .onTap,
+        isNotNull,
+      );
       expect(database.settings[legalTermsAcceptedSetting], 'true');
       expect(
         database.settings[legalTermsAcceptedVersionSetting],
@@ -628,9 +629,7 @@ void main() {
         tester.getTopLeft(cyprus).dy,
         lessThan(tester.getTopLeft(germany).dy),
       );
-      final button = find.byKey(
-        const ValueKey('explore-trail-button-germany-e4'),
-      );
+      final button = find.byKey(const ValueKey('explore-germany-e4'));
       await tester.ensureVisible(button);
       await tester.pumpAndSettle();
       expect(
@@ -734,23 +733,13 @@ void main() {
     );
     expect(find.text('Cyprus-E4'), findsOneWidget);
     final cyprusCard = find.byKey(const ValueKey('explore-cyprus-e4'));
-    final exploreButton = find.byKey(
-      const ValueKey('explore-trail-button-cyprus-e4'),
-    );
-    expect(
-      tester
-          .widget<FilledButton>(exploreButton)
-          .style
-          ?.backgroundColor
-          ?.resolve({}),
-      EurotrexPalette.blue,
-    );
+    expect(find.text('Explore trail'), findsNothing);
     expect(
       find.descendant(
-        of: exploreButton,
-        matching: find.byIcon(Icons.hiking_rounded),
+        of: cyprusCard,
+        matching: find.byIcon(Icons.chevron_right_rounded),
       ),
-      findsNothing,
+      findsOneWidget,
     );
     expect(
       find.descendant(
@@ -758,13 +747,6 @@ void main() {
         matching: find.byIcon(Icons.hiking_rounded),
       ),
       findsOneWidget,
-    );
-    expect(
-      find.descendant(
-        of: exploreButton,
-        matching: find.byIcon(Icons.arrow_forward_rounded),
-      ),
-      findsNothing,
     );
     final trailHeader = find.byKey(
       const ValueKey('trail-card-header-cyprus-e4'),
