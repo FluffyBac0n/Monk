@@ -55,7 +55,7 @@ function EraWorkspace({user}:{user:User}) {
   useEffect(()=>{if(!trail)return;void loadTrailRoute(trail.id).catch(()=>{});return watchRevisions(trail.id,rows=>{const approved=approvedRevision(rows,trail.verificationAuthority);if(approved)void loadEraRevisionPayload(trail.id,approved.id).catch(()=>{});},()=>{});},[trail?.id,trail?.verificationAuthority]);
   const roles=trail?.roles || [];
   const incidentAccess=useMemo(()=>({admin:access?.admin || false,trails:trail?[{id:trail.id,name:trail.name}]:[]}),[access?.admin,trail]);
-  const tabs=['Incidents','Trail Data','Audit Log',...((access?.admin || roles.includes('organisation_admin'))?['Access']:[])];
+  const tabs=['Incidents','Trail Data',...((access?.admin || roles.includes('organisation_admin'))?['Access']:[]),'Audit Log'];
   return <main className="portal-page era-page"><PortalHeader user={user} canAccessAdmin={access?.admin}/><div className="dashboard-shell wide">
     <h1 className="sr-only">Trail Management</h1>
     {error && <div className="notice error" role="alert"><p>{error}</p><button className="button button-secondary" onClick={()=>setAccessAttempt(n=>n+1)}>Try again</button></div>}

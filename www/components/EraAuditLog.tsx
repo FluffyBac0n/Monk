@@ -1,7 +1,7 @@
 'use client';
 import {useEffect, useMemo, useRef, useState} from 'react';
 import {watchEraAudit, type EraEvent} from '@/lib/era';
-import {auditActionLabel, auditGroup, auditGroups, auditSearchText, matchesAuditSearch} from '@/lib/audit-search';
+import {auditActionLabel, auditGroup, auditGroups, auditSection, auditSearchText, matchesAuditSearch} from '@/lib/audit-search';
 import {ReportSelect} from './ReportSelect';
 import {ReportDatePicker} from './ReportDatePicker';
 
@@ -38,12 +38,23 @@ export function EraAuditLog({trailId}: {trailId: string}) {
     </div>
     {error && <div className="notice error" role="alert"><p>{error}</p><button type="button" className="button button-secondary" onClick={() => setAttempt(value => value + 1)}>Try again</button></div>}
     {!loading && !error && !filtered.length && <p role="status">{rows.length ? 'No matching activity.' : 'No activity recorded yet.'}</p>}
-    <ol className="report-history">{visible.map(event => <li key={event.id}>
-      <strong>{auditActionLabel(event)}</strong>
-      <span>{event.createdAt?.toDate().toLocaleString()} · {event.actorName || event.actorEmail || event.actorId}</span>
-      <small className="audit-record-reference">{event.ticketReference || event.recordId}{event.sectionName ? ` · ${event.sectionName}` : ''}</small>
-      {event.note && <p>{event.note}</p>}
-    </li>)}</ol>
+    {visible.length > 0 && <div className="table-wrap audit-table-wrap">
+      <table className="audit-table" aria-label="Audit log entries" role="table">
+        <thead role="rowgroup"><tr role="row">
+          <th scope="col">Section</th><th scope="col">Activity</th><th scope="col">Reference</th><th scope="col">Performed by</th><th scope="col">Date and time</th>
+        </tr></thead>
+        <tbody role="rowgroup">{visible.map(event => {
+          const timestamp = event.createdAt?.toDate();
+          return <tr key={event.id} role="row">
+            <td role="cell"><span className="audit-mobile-label" aria-hidden="true">Section</span>{auditSection(event)}</td>
+            <td role="cell"><span className="audit-mobile-label" aria-hidden="true">Activity</span><strong>{auditActionLabel(event)}</strong>{event.note && <p className="audit-note">{event.note}</p>}</td>
+            <td role="cell"><span className="audit-mobile-label" aria-hidden="true">Reference</span><span className="incident-row-reference">{event.ticketReference || event.recordId || '—'}</span>{event.sectionName && <small>{event.sectionName}</small>}</td>
+            <td role="cell"><span className="audit-mobile-label" aria-hidden="true">Performed by</span>{event.actorName || event.actorEmail || event.actorId || '—'}</td>
+            <td role="cell"><span className="audit-mobile-label" aria-hidden="true">Date and time</span>{timestamp ? <time dateTime={timestamp.toISOString()}>{timestamp.toLocaleDateString()}<span className="audit-time">{timestamp.toLocaleTimeString()}</span></time> : '—'}</td>
+          </tr>;
+        })}</tbody>
+      </table>
+    </div>}
     {pages > 1 && <nav className="incident-pagination" aria-label="Audit log pages">
       <span role="status">{currentPage * pageSize + 1}–{Math.min((currentPage + 1) * pageSize, filtered.length)} of {filtered.length}</span>
       <button type="button" className="button button-secondary" aria-label="Previous page" title="Previous page" disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>

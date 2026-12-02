@@ -63,7 +63,13 @@ test('full submission → private images → trail review → forwarding → rev
   assert.equal((await db.doc(`trailReports/${reportId}`).collection('events').get()).size,1);
   await assert.rejects(hiker.call('trailReportPhoto',{reportId,photoId:'photo_0'}));
   await assert.rejects(other.call('trailReportPhoto',{reportId,photoId:'photo_0'}));
-  assert.ok((await staff.call('trailReportPhoto',{reportId,photoId:'photo_0'})).data.length>0);
+  const reportAudit = db.collection('eraAudit').where('recordId','==',reportId);
+  const auditBeforePhotos = await reportAudit.get();
+  assert.ok(auditBeforePhotos.docs.some(doc => doc.data().action === 'incident_received'));
+  for (const thumbnail of [true,false]) {
+    assert.ok((await staff.call('trailReportPhoto',{reportId,photoId:'photo_0',thumbnail})).data.length>0);
+  }
+  assert.equal((await reportAudit.get()).size,auditBeforePhotos.size);
   assert.equal((await db.doc(`trailIssues/${reportId}`).get()).exists,false);
   let current=(await db.doc(`trailReports/${reportId}`).get()).data();
   await staff.call('reviewTrailReport',{reportId,updatedAtMs:current.updatedAt.toMillis(),status:'reviewed',priority:'normal',note:'Private review note'});

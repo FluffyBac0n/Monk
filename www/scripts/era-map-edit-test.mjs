@@ -28,8 +28,7 @@ const features=map.sources.points.data.features;const counts=[6,10,14,19].map(zo
 map.events.click({point:{x:33,y:35}});assert.equal(selection[1],9999,'Any displayed point remains selectable');
 props={...props,pointIndex:9999};render();assert.equal(marker.point[0],props.segments[0].coordinates[9999][0]);
 props={...props,editable:true};render();found=false;map.events.click({point:{x:900,y:500},lngLat:{lng:33.2,lat:35.1}});assert.equal(destination[0],33.2,'An empty-map click uses the same reroute handler');found=true;
-props={...props,comparison:{added:[[[33,35],[33.1,35.1]]],removed:[[[33,35],[33.1,35]]],distanceDeltaKm:1}};render();assert.equal(map.sources.changed.data.features.length,1);assert.equal(map.sources.removed.data.features.length,1);
-props={...props,comparison:undefined};render();assert.equal(map.sources.changed.data.features.length,0);
+assert.equal(map.sources.changed,undefined);assert.equal(map.sources.removed,undefined);
 const proposal=[[33,35],[33.001,35.001],[33.002,35]];props={...props,proposalCoordinates:proposal,selectionPin:proposal[1]};render();
 assert.equal(map.sources.proposal.data.features[0].geometry.coordinates,proposal);assert.equal(map.sources.rejoin.data.features.length,2);assert.equal(marker.point[1],35.001);
 assert.equal(map.sources.draft.data.features[0].geometry.coordinates.length,12001,'Preview does not replace the working geometry');

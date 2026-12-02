@@ -152,7 +152,7 @@ notes and photos. Existing incident review, forwarding, resolution and histories
 
 Hiker drafts retain the device's route release, including offline submissions. Older app
 builds remain supported. Incidents keep their original coordinates/release after changes.
-Successful changes and audit entries commit together. Photo retrieval is audited. Audit
+Successful changes and audit entries commit together. Private photo reads require incident-manager access and do not create audit entries. Audit
 filters cover date, user, action and record, with older-event loading. No outbound messages
 are sent by the workflow.
 

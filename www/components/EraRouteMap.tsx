@@ -7,7 +7,7 @@ import {editablePointFeatures} from '@/lib/era-point-density';
 import {loadTrailRoute} from '@/lib/trail-route';
 import type {Segment,StageLink} from '@/lib/era';
 import 'mapbox-gl/dist/mapbox-gl.css';
-type Props={comparisonLabels?:{selected:string;reference:string};comparison?:{added:number[][][];removed:number[][][];distanceDeltaKm:number};trailId:string;segments:Segment[];referenceSegments?:Segment[];referenceLabel?:string;links:StageLink[];segmentIndex:number;pointIndex:number;onPoint:(p:number[])=>void;onSelect:(segment:number,point:number)=>void;editable:boolean;pin?:number[];editing?:boolean;draggable?:boolean;current?:boolean;fitKey?:number;proposalCoordinates?:number[][];selectionPin?:number[];interactionDisabled?:boolean;onMove?:(p:number[])=>void};
+type Props={trailId:string;segments:Segment[];referenceSegments?:Segment[];referenceLabel?:string;links:StageLink[];segmentIndex:number;pointIndex:number;onPoint:(p:number[])=>void;onSelect:(segment:number,point:number)=>void;editable:boolean;pin?:number[];editing?:boolean;draggable?:boolean;current?:boolean;fitKey?:number;proposalCoordinates?:number[][];selectionPin?:number[];interactionDisabled?:boolean;onMove?:(p:number[])=>void};
 export function EraRouteMap(props:Props) {
   const element=useRef<HTMLDivElement>(null),map=useRef<MapboxMap|null>(null),latest=useRef(props),published=useRef<number[][]>([]);
   latest.current=props;
@@ -24,11 +24,9 @@ export function EraRouteMap(props:Props) {
       m.on('error',()=>{if(alive && !m.isStyleLoaded())setError('The map background could not load.');});
       m.on('load',()=>{
         if(!alive)return;clearTimeout(timer);setError('');
-        for(const id of ['published','draft','points','links','pins','proposal','rejoin','changed','removed'])m.addSource(id,{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+        for(const id of ['published','draft','points','links','pins','proposal','rejoin'])m.addSource(id,{type:'geojson',data:{type:'FeatureCollection',features:[]}});
         m.addLayer({id:'published-line',source:'published',type:'line',paint:{'line-color':'#2d5dd3','line-width':4,'line-opacity':0.55}});
         m.addLayer({id:'draft-line',source:'draft',type:'line',paint:{'line-color':['case',['==',['get','kind'],'alternative'],'#898275','#d08c16'],'line-width':4}});
-        m.addLayer({id:'removed-line',source:'removed',type:'line',paint:{'line-color':'#2d5dd3','line-width':5,'line-dasharray':[2,1]}});
-        m.addLayer({id:'changed-line',source:'changed',type:'line',paint:{'line-color':'#d08c16','line-width':6}});
         m.addLayer({id:'proposal-line',source:'proposal',type:'line',paint:{'line-color':'#e58a23','line-width':6,'line-dasharray':[2,1]}});
         m.addLayer({id:'rejoin-points',source:'rejoin',type:'circle',paint:{'circle-radius':7,'circle-color':'#2d5dd3','circle-stroke-color':'#fff','circle-stroke-width':2}});
         m.addLayer({id:'stage-links',source:'links',type:'line',paint:{'line-color':'#525a52','line-width':2,'line-dasharray':[2,2]}});
@@ -69,15 +67,15 @@ export function EraRouteMap(props:Props) {
   useEffect(()=>{
     if(!ready || !map.current)return;
     const m=map.current;
-    m.setPaintProperty('draft-line','line-color',props.comparison?'#a2a9aa':props.current?'#2d5dd3':['case',['==',['get','kind'],'alternative'],'#898275','#d08c16']);
-    m.setLayoutProperty('published-line','visibility',props.comparison || props.current || props.referenceSegments?'none':'visible');
+    m.setPaintProperty('draft-line','line-color',props.current?'#2d5dd3':['case',['==',['get','kind'],'alternative'],'#898275','#d08c16']);
+    m.setLayoutProperty('published-line','visibility',props.current || props.referenceSegments?'none':'visible');
     m.setLayoutProperty('route-points','visibility',props.editing===false?'none':'visible');
     (m.getSource('links') as GeoJSONSource).setData({type:'FeatureCollection',features:props.links.flatMap(s=>s.location && s.coordinates?[{type:'Feature' as const,properties:{},geometry:{type:'LineString' as const,coordinates:[[s.location.longitude,s.location.latitude],s.coordinates]}}]:[])});
     const pins=[...props.links.flatMap(s=>s.location?[[s.location.longitude,s.location.latitude]]:[]),...(props.pin?[props.pin]:[])];
     (m.getSource('pins') as GeoJSONSource).setData({type:'FeatureCollection',features:pins.map(p=>({type:'Feature',properties:{},geometry:{type:'Point',coordinates:p}}))});
     const selected=props.selectionPin || props.segments[props.segmentIndex]?.coordinates[props.pointIndex];
     if(props.editing && selected && selectedMarker.current){selectedMarker.current.setLngLat([selected[0],selected[1]]).setDraggable(!!props.draggable).addTo(m);selectedMarker.current.getElement().classList.toggle('is-draggable',!!props.draggable);}else selectedMarker.current?.remove();
-  },[ready,props.segments,props.links,props.segmentIndex,props.pointIndex,props.pin,props.editing,props.draggable,props.current,props.selectionPin,props.comparison]);
+  },[ready,props.segments,props.links,props.segmentIndex,props.pointIndex,props.pin,props.editing,props.draggable,props.current,props.selectionPin]);
   useEffect(()=>{
     if(!ready || !map.current)return;
     const coordinates=props.proposalCoordinates || [],m=map.current;
@@ -85,13 +83,9 @@ export function EraRouteMap(props:Props) {
     (m.getSource('rejoin') as GeoJSONSource).setData({type:'FeatureCollection',features:coordinates.length?[coordinates[0],coordinates.at(-1)!].map(p=>({type:'Feature',properties:{},geometry:{type:'Point',coordinates:p}})):[]});
     if(coordinates.length){let west=Infinity,south=Infinity,east=-Infinity,north=-Infinity;for(const p of coordinates){west=Math.min(west,p[0]);east=Math.max(east,p[0]);south=Math.min(south,p[1]);north=Math.max(north,p[1]);}m.fitBounds([[west,south],[east,north]],{padding:65,maxZoom:16,duration:350});}
   },[ready,props.proposalCoordinates]);
-  useEffect(()=>{
-    if(!ready || !map.current)return;
-    for(const [source,lines] of [['changed',props.comparison?.added || []],['removed',props.comparison?.removed || []]] as const)(map.current.getSource(source) as GeoJSONSource).setData({type:'FeatureCollection',features:lines.map(coordinates=>({type:'Feature',properties:{},geometry:{type:'LineString',coordinates}}))});
-  },[ready,props.comparison]);
-  function fit(){const points=props.comparison?[...props.segments,...props.referenceSegments || []].flatMap(s=>s.coordinates):props.segments.length?props.segments.flatMap(s=>s.coordinates):published.current;if(!points.length || !map.current)return;let west=Infinity,south=Infinity,east=-Infinity,north=-Infinity;for(const point of points){west=Math.min(west,point[0]);east=Math.max(east,point[0]);south=Math.min(south,point[1]);north=Math.max(north,point[1]);}map.current.fitBounds([[west,south],[east,north]],{padding:45,maxZoom:15});}
-  useEffect(()=>{if(ready)fit();},[ready,props.fitKey ?? props.segments.length,!!props.comparison]); // Preserve camera while moving individual points.
+  function fit(){const points=props.segments.length?props.segments.flatMap(s=>s.coordinates):published.current;if(!points.length || !map.current)return;let west=Infinity,south=Infinity,east=-Infinity,north=-Infinity;for(const point of points){west=Math.min(west,point[0]);east=Math.max(east,point[0]);south=Math.min(south,point[1]);north=Math.max(north,point[1]);}map.current.fitBounds([[west,south],[east,north]],{padding:45,maxZoom:15});}
+  useEffect(()=>{if(ready)fit();},[ready,props.fitKey ?? props.segments.length]); // Preserve camera while moving individual points.
   useEffect(()=>{const selected=props.segments[props.segmentIndex]?.coordinates[props.pointIndex],m=map.current;if(!ready || !props.editing || !selected || !m)return;const pixel=m.project([selected[0],selected[1]]),bounds=m.getContainer().getBoundingClientRect();if(pixel.x<20 || pixel.y<20 || pixel.x>bounds.width-20 || pixel.y>bounds.height-20)m.easeTo({center:[selected[0],selected[1]],duration:300});},[ready,props.editing,props.segmentIndex,props.pointIndex]);
 
-  return <section className="report-map-panel"><div className="report-map-canvas"><div ref={element} className="trail-report-map" aria-label="Trail route map"/><FitTrailButton disabled={!ready || !!error} onClick={fit}/></div><div className="report-map-legend report-map-legend-bottom" aria-label="Map legend"><span><i className={`report-map-line ${props.comparison?'era-map-unchanged':props.current?'':'era-map-draft'}`} aria-hidden="true"/>{props.comparison?'Unchanged':props.current?props.referenceLabel || 'Current trail':'Selected version'}</span>{props.comparison && <><span><i className="report-map-line era-map-draft" aria-hidden="true"/>{props.comparisonLabels?.selected || 'Selected version'}</span><span><i className="report-map-line era-map-removed" aria-hidden="true"/>{props.comparisonLabels?.reference || 'Comparison version'}</span></>}{!!props.proposalCoordinates?.length && <span><i className="report-map-line era-map-proposal" aria-hidden="true"/>Proposed walking section</span>}{props.segments.some(section=>section.kind==='alternative') && <span><i className="report-map-line era-map-alternative" aria-hidden="true"/>Alternative</span>}</div>{error && <p className="notice error" role="alert">{error} <button type="button" className="button button-secondary" onClick={()=>setAttempt(a=>a+1)}>Retry map</button></p>}{!ready && !error && <p role="status">Loading map…</p>}</section>;
+  return <section className="report-map-panel"><div className="report-map-canvas"><div ref={element} className="trail-report-map" aria-label="Trail route map"/><FitTrailButton disabled={!ready || !!error} onClick={fit}/></div><div className="report-map-legend report-map-legend-bottom" aria-label="Map legend"><span><i className={`report-map-line ${props.current?'':'era-map-draft'}`} aria-hidden="true"/>{props.current?props.referenceLabel || 'Current trail':'Selected version'}</span>{!!props.proposalCoordinates?.length && <span><i className="report-map-line era-map-proposal" aria-hidden="true"/>Proposed walking section</span>}{props.segments.some(section=>section.kind==='alternative') && <span><i className="report-map-line era-map-alternative" aria-hidden="true"/>Alternative</span>}</div>{error && <p className="notice error" role="alert">{error} <button type="button" className="button button-secondary" onClick={()=>setAttempt(a=>a+1)}>Retry map</button></p>}{!ready && !error && <p role="status">Loading map…</p>}</section>;
 }

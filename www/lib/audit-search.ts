@@ -4,25 +4,28 @@ import type {EraEvent} from './era';
 
 export const auditGroups = {incidents: 'Incidents', uploads: 'Trail uploads', trails: 'Trail changes', verification: 'Verification', access: 'Access', other: 'Other activity'};
 type Group = keyof typeof auditGroups;
+const sectionByGroup: Record<Group, string> = {
+  incidents: 'Incidents', uploads: 'Trail Data', trails: 'Trail Data', verification: 'Trail Data', access: 'Access', other: 'Other',
+};
 const actions: Record<string, {label: string; group: Group}> = {
-  incident_received: {label: 'Incident received', group: 'incidents'},
-  incident_created: {label: 'Incident created', group: 'incidents'},
-  incident_reviewed: {label: 'Incident updated', group: 'incidents'},
-  incident_photo_accessed: {label: 'Incident photo viewed', group: 'incidents'},
-  geojson_uploaded: {label: 'Trail data uploaded', group: 'uploads'},
-  revision_deleted: {label: 'Trail draft deleted', group: 'trails'},
-  revision_saved: {label: 'Trail draft saved', group: 'trails'},
-  revision_submitted: {label: 'Trail submitted for verification', group: 'verification'},
-  route_submit: {label: 'Trail submitted for verification', group: 'verification'},
-  revision_changes_requested: {label: 'Trail changes requested', group: 'verification'},
-  route_request_changes: {label: 'Trail changes requested', group: 'verification'},
-  revision_verified: {label: 'Trail verified', group: 'verification'},
-  revision_approved: {label: 'Trail approved', group: 'verification'},
+  incident_received: {label: 'Received', group: 'incidents'},
+  incident_created: {label: 'Created', group: 'incidents'},
+  incident_reviewed: {label: 'Updated', group: 'incidents'},
+  incident_photo_accessed: {label: 'Photo viewed', group: 'incidents'},
+  geojson_uploaded: {label: 'Uploaded', group: 'uploads'},
+  revision_deleted: {label: 'Draft deleted', group: 'trails'},
+  revision_saved: {label: 'Draft saved', group: 'trails'},
+  revision_submitted: {label: 'Submitted for verification', group: 'verification'},
+  route_submit: {label: 'Submitted for verification', group: 'verification'},
+  revision_changes_requested: {label: 'Changes requested', group: 'verification'},
+  route_request_changes: {label: 'Changes requested', group: 'verification'},
+  revision_verified: {label: 'Verified', group: 'verification'},
+  revision_approved: {label: 'Approved', group: 'verification'},
   country_route_verified: {label: 'Country route verified', group: 'verification'},
-  section_verified: {label: 'Trail section verified', group: 'verification'},
-  revision_published: {label: 'Trail published', group: 'trails'},
+  section_verified: {label: 'Section verified', group: 'verification'},
+  revision_published: {label: 'Published', group: 'trails'},
   release_restored: {label: 'Published trail restored', group: 'trails'},
-  osm_export_prepared: {label: 'Trail export prepared', group: 'trails'},
+  osm_export_prepared: {label: 'OSM export prepared', group: 'trails'},
   organisation_configured: {label: 'Organisation updated', group: 'access'},
   verification_authority_assigned: {label: 'Verification authority assigned', group: 'access'},
   member_roles_changed: {label: 'Member permissions changed', group: 'access'},
@@ -32,9 +35,12 @@ const actions: Record<string, {label: string; group: Group}> = {
 export function auditGroup(event: EraEvent): Group {
   return actions[event.action]?.group || (event.action.startsWith('incident_') ? 'incidents' : /^(route_|revision_|release_|stage_)/.test(event.action) ? 'trails' : 'other');
 }
+export function auditSection(event: EraEvent) {
+  return sectionByGroup[auditGroup(event)];
+}
 export function auditActionLabel(event: EraEvent) {
-  const statusLabels: Record<string, string> = {new: 'received', reviewed: 'reviewed', forwarded: 'sent', resolved: 'resolved', duplicate: 'marked duplicate', dismissed: 'dismissed'};
-  if (event.action === 'incident_reviewed' && event.status && event.previousStatus !== event.status && statusLabels[event.status]) return `Incident ${statusLabels[event.status]}`;
+  const statusLabels: Record<string, string> = {new: 'Received', reviewed: 'Reviewed', forwarded: 'Sent', resolved: 'Resolved', duplicate: 'Marked duplicate', dismissed: 'Dismissed'};
+  if (event.action === 'incident_reviewed' && event.status && event.previousStatus !== event.status && statusLabels[event.status]) return statusLabels[event.status];
   return actions[event.action]?.label || event.action.replaceAll('_', ' ');
 }
 
@@ -48,7 +54,7 @@ export function auditSearchText(event:EraEvent) {
   }
   collect(event);
   const group = auditGroup(event);
-  values.push(auditActionLabel(event), auditGroups[group]);
+  values.push(auditActionLabel(event), auditGroups[group], sectionByGroup[group]);
   if (group === 'uploads') values.push('trail route map upload uploaded import imported GPX GeoJSON');
   if (group === 'trails' || group === 'verification') values.push('trail route data');
   if (group === 'verification') values.push('approval verification');

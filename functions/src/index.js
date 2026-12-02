@@ -174,7 +174,7 @@ export const trailReportPhoto = callable(async (request) => {
   const photo = snap.data().photos.find((item) => item.id === photoId);
   if (!photo || snap.data().uploadState !== 'complete') throw new HttpsError('not-found', 'Photo unavailable.');
   const [bytes] = await bucket.file(request.data.thumbnail === true ? photo.thumbnailPath : photo.path).download();
-  await db.runTransaction(async tx=>{await era.permission(tx,request.auth,snap.data().trailId,['incident_manager']);era.audit(tx,request.auth,snap.data().trailId,'incident_photo_accessed',snap.id,{photoId});});
+  await db.runTransaction(tx => era.permission(tx, request.auth, snap.data().trailId, ['incident_manager']));
   return {data: bytes.toString('base64'), contentType: 'image/jpeg'};
 });
 

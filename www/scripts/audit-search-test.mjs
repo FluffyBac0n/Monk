@@ -8,15 +8,15 @@ function load(name, dependencies = {}) {
   vm.runInNewContext(source, {exports, require: name => {if (name in dependencies) return dependencies[name]; throw new Error(name);}});
   return exports;
 }
-const {auditSearchText, matchesAuditSearch, auditGroup, auditActionLabel} = load('audit-search', {'./fuzzy-search': load('fuzzy-search')});
+const {auditSearchText, matchesAuditSearch, auditGroup, auditActionLabel, auditSection} = load('audit-search', {'./fuzzy-search': load('fuzzy-search')});
 const stamp = new Date(2026, 10, 14, 9, 20, 31);
 const event = (action, extra = {}) => ({id: action, action, recordId: 'route-123', actorEmail: 'andreas@example.test', actorName: 'Andréas Michaelides', createdAt: {toDate: () => stamp}, ...extra});
 const upload = event('geojson_uploaded'), incident = event('incident_reviewed', {previousStatus: 'new', status: 'resolved', note: 'Fallen sign repaired', ticketReference: 'CY-2026-0001'});
 for (const query of ['trail uploads', 'GPX upload', 'GeoJSON', 'import', 'Andreas upload', 'Michaeldies GPX', '14/11/2026 upload', '09:20:31']) assert.equal(matchesAuditSearch(auditSearchText(upload), query), true, query);
 for (const query of ['incidents resolved', 'incident repaired', 'CY-2026-0001', 'andreas sign']) assert.equal(matchesAuditSearch(auditSearchText(incident), query), true, query);
 for (const query of ['incident', '2027', '09:21:31']) assert.equal(matchesAuditSearch(auditSearchText(upload), query), false, query);
-assert.equal(auditActionLabel(incident), 'Incident resolved');
-assert.equal(auditActionLabel(event('incident_reviewed', {previousStatus: 'reviewed', status: 'reviewed'})), 'Incident updated');
+assert.equal(auditActionLabel(incident), 'Resolved');
+assert.equal(auditActionLabel(event('incident_reviewed', {previousStatus: 'reviewed', status: 'reviewed'})), 'Updated');
 assert.equal(auditGroup(upload), 'uploads');
 assert.equal(auditGroup(incident), 'incidents');
 assert.equal(auditGroup(event('revision_saved')), 'trails');
@@ -28,6 +28,20 @@ for (const action of ['route_submit', 'revision_verified', 'country_route_verifi
 for (const action of ['member_roles_changed', 'incident_access_granted', 'verification_authority_assigned']) assert.equal(auditGroup(event(action)), 'access');
 assert.equal(auditActionLabel(event('future_action')), 'future action');
 assert.equal(auditGroup(event('future_action')), 'other');
+
+for (const [action, section, label, query] of [
+  ['incident_photo_accessed', 'Incidents', 'Photo viewed', 'incident photo viewed'],
+  ['revision_saved', 'Trail Data', 'Draft saved', 'trail draft saved'],
+  ['geojson_uploaded', 'Trail Data', 'Uploaded', 'trail data uploaded'],
+  ['route_submit', 'Trail Data', 'Submitted for verification', 'trail data verification'],
+  ['incident_access_granted', 'Access', 'Incident access granted', 'incident access granted'],
+  ['future_action', 'Other', 'future action', 'other'],
+]) {
+  const entry = event(action);
+  assert.equal(auditSection(entry), section);
+  assert.equal(auditActionLabel(entry), label);
+  assert.ok(matchesAuditSearch(auditSearchText(entry), query), query);
+}
 
 // Verify that the real listener retains trail isolation and searches beyond the old 100-event cap.
 let queryArgs, delivered, failure, stopped = false;

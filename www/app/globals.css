@@ -2073,7 +2073,27 @@ td small { color: var(--muted); margin-top: 5px; }
 .incident-search-controls > .incident-search-toolbar { flex:1; min-width:0; margin-bottom:0; }
 .incident-create-inline.button { flex:none; width:44px; min-width:44px; height:44px; min-height:44px; padding:0; margin-top:6px; border-radius:var(--radius-compact-control); }
 
-.era-audit .audit-record-reference { display:block; margin-top:4px; color:var(--muted); overflow-wrap:anywhere; }
+.audit-table { table-layout:fixed; color:var(--navy); font-size:14px; }
+.audit-table th { background:var(--sand); padding:12px 20px; font-size:12px; letter-spacing:normal; text-transform:none; }
+.audit-table td { padding:16px 20px; vertical-align:middle; overflow-wrap:anywhere; }
+.audit-table :is(th,td) { border-color:var(--line); }
+.audit-table th:first-child { width:15%; }
+.audit-table th:nth-child(2) { width:28%; }
+.audit-table :is(th,td):last-child { text-align:right; }
+.audit-table tbody tr:hover { background:var(--sand); }
+.audit-note { margin:4px 0 0; color:var(--muted); white-space:pre-wrap; }
+.audit-time { display:block; font-size:13px; color:var(--muted); }
+.audit-mobile-label { display:none; }
+@media(max-width:700px) {
+  .audit-table thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .audit-table tbody { display:block; }
+  .audit-table tbody tr { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 16px; padding:14px 16px; }
+  .audit-table tbody tr + tr { border-top:1px solid var(--line); }
+  .audit-table td { border:0; padding:0; }
+  .audit-table td:last-child { grid-column:1 / -1; text-align:left; }
+  .audit-mobile-label { display:block; margin-bottom:2px; color:var(--muted); font-size:12px; font-weight:700; }
+  .audit-time { display:inline; margin-left:.5em; }
+}
 
 /* Points-only Trail Data reuses the incident controls, canvas and dialogs. */
 .era-points-editor .era-verification-summary { margin:12px 0 0; gap:8px 18px; }
@@ -2111,22 +2131,12 @@ td small { color: var(--muted); margin-top: 5px; }
 /* Trail version controls align with the incident search surface. */
 .era-version-history .incident-search-controls { align-items:stretch; }
 .era-new-version.button { align-self:stretch; flex-shrink:0; gap:8px; white-space:nowrap; min-height:58px; margin:0; border-radius:var(--radius-control); }
-.era-map-unchanged { background:#a2a9aa !important; }
-.era-map-removed { background:repeating-linear-gradient(90deg,#2d5dd3 0 6px,transparent 6px 9px) !important; }
-.era-comparison-controls { position:relative; flex:1 1 280px; max-width:530px; min-width:0; }
-.era-comparison-controls > .report-select-field { width:100%; min-width:0; }
-.era-comparison-controls .report-select-trigger { min-height:40px; font-size:13px; }
-.era-comparison-controls.has-comparison .report-select-trigger { padding-right:72px; }
-.era-comparison-controls.has-comparison .report-select-trigger > svg { position:absolute; right:12px; }
-.era-clear-comparison { position:absolute; top:50%; right:36px; transform:translateY(-50%); display:grid; place-items:center; width:30px; height:30px; min-height:30px; padding:0; border-radius:6px; font-size:22px; line-height:1; }
-.era-clear-comparison:hover { background:var(--sand); }
 .era-version-list .era-editor-details { border-top:0; }
 .era-version-list .era-editor-details > summary { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 0; list-style:none; cursor:pointer; font-weight:700; }
 .era-version-list .era-editor-details > summary::-webkit-details-marker { display:none; }
 .era-version-list .era-editor-details > summary::after { content:'+'; font-size:20px; font-weight:400; }
 .era-version-list .era-editor-details[open] > summary::after { content:'−'; }
 @media(max-width:900px) { .era-version-history .incident-search-controls { flex-wrap:wrap; } .era-version-history .incident-search-controls > .incident-search-toolbar { flex-basis:100%; } .era-new-version.button { min-height:44px; margin-left:auto; } }
-@media(max-width:700px) { .era-comparison-controls { flex-basis:100%; max-width:none; } }
 
 .era-version-status.is-published { color:var(--blue); }
 .era-version-list .incident-item.is-published > .incident-row { background:#edf3fc; box-shadow:inset 4px 0 0 var(--blue); }
@@ -2142,7 +2152,6 @@ td small { color: var(--muted); margin-top: 5px; }
 .era-version-list .era-editor-details > summary { padding:9px 0; }
 
 /* Compact trail rows and single-line search filters. */
-.era-clear-comparison { color:var(--muted); }
 .incident-search-filters > .report-select-field { width:max-content; min-width:205px; }
 .incident-search-filters .report-select-menu { min-width:100%; width:max-content; max-width:calc(100vw - 40px); }
 .incident-search-filters .report-select-option { white-space:nowrap; overflow-wrap:normal; }
@@ -2172,9 +2181,7 @@ td small { color: var(--muted); margin-top: 5px; }
 }
 
 .era-import-source { margin-bottom:20px; }
-.era-review-summary { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; font-size:14px; }
 .era-review-name { font-weight:700; margin:0 0 14px; }
-.era-review-changes { margin-bottom:20px; }
 .era-review-map .trail-report-map { height:260px; min-height:260px; }
 .era-review-map .era-map-shell { margin-top:0; }
 
